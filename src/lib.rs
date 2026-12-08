@@ -1,4 +1,4 @@
-//! A simulator of Pokémon Champions VGC doubles (Reg M-C) that matches
+//! A simulator of Pokémon Champions VGC doubles (Reg M-D) that matches
 //! Pokémon Showdown at a pinned commit exactly, built for bots, self-play
 //! and search. The README (<https://github.com/dcabatin/Ninjask>) covers
 //! installation, the parity checks and the Python package.
@@ -12,7 +12,7 @@
 //!
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
 //! // A format export, as the Python package bundles them (ninjask/data/formats/)
-//! let dex = Arc::new(Dex::from_json(&std::fs::read_to_string("gen9championsvgc2026regmc.json")?)?);
+//! let dex = Arc::new(Dex::from_json(&std::fs::read_to_string("gen9championsvgc2026regmd.json")?)?);
 //! # let (team1, team2) = ("", "");
 //! let mut battle = Battle::new(dex, [team1, team2], ["Alice", "Bob"], 1)?; // packed teams
 //! let mut rng = Rng::new(1);

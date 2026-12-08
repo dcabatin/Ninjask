@@ -142,15 +142,20 @@ impl Battle {
     }
 
     /// `details` appended to `d`.
+    /// A species' name as details show it (`getUpdatedDetails`): Showdown
+    /// names Greninja-Bond and Rockruff-Dusk by their base species.
+    pub(crate) fn shown_species_name(&self, species: crate::dex::types::SpeciesId) -> &str {
+        let sp = self.dex.species(species);
+        if matches!(sp.name.as_str(), "Greninja-Bond" | "Rockruff-Dusk") {
+            &sp.base_species
+        } else {
+            &sp.name
+        }
+    }
+
     pub(crate) fn write_details(&self, s: usize, i: usize, d: &mut String) {
         let m = &self.sides[s].mons[i];
-        let sp = self.dex.species(m.base_species);
-        // Showdown names these two by their base species.
-        if matches!(sp.name.as_str(), "Greninja-Bond" | "Rockruff-Dusk") {
-            d.push_str(&sp.base_species);
-        } else {
-            d.push_str(&sp.name);
-        }
+        d.push_str(self.shown_species_name(m.base_species));
         if m.level != 100 {
             d.push_str(", L");
             // The level's decimal digits (a u8), without the formatter.

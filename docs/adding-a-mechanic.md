@@ -135,5 +135,5 @@ it to match Showdown and say why.
 
 Real-team pools are optional; the checks above work on `--synthetic` teams
 alone. `scripts/report_support.py` builds a supported-team pool from any list
-of packed teams you provide, and `tests/fixtures/regmc_teams.txt` is a small
+of packed teams you provide, and `tests/fixtures/regmd_teams.txt` is a small
 pool for trying things out.

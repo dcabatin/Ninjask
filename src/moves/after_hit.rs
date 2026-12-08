@@ -105,7 +105,8 @@ impl Battle {
 
     /// The user of a self-switching move will switch out after the move.
     pub(crate) fn set_self_switch(&mut self, r: MonRef, move_id: MoveId) {
-        if self.mon(r).hp > 0 && self.can_switch_side(r.0) {
+        // Not a commanded Dondozo.
+        if self.mon(r).hp > 0 && self.can_switch_side(r.0) && self.mon(r).vol.commanded.is_none() {
             let m = self.mon_mut(r);
             m.switch_flag = true;
             m.switch_from_move = Some(move_id);
@@ -255,6 +256,10 @@ impl Battle {
         }
         // Not when it's already being forced out (Circle Throw, Dragon Tail).
         if !self.can_switch_side(t.0) || self.mon(t).force_switch_flag {
+            return;
+        }
+        let v = &self.mon(t).vol;
+        if v.commanding || v.commanded.is_some() {
             return;
         }
         if self
@@ -517,6 +522,11 @@ impl Battle {
         target: MonRef,
         kind: MoveKind,
     ) {
+        if kind == MoveKind::OrderUp {
+            if let Some(id) = self.dex.move_id("orderup") {
+                self.order_up(r, id);
+            }
+        }
         if kind == MoveKind::FellStinger && (self.mon(target).fainted || self.mon(target).hp == 0) {
             let mut b = [0i8; 7];
             b[Boost::Atk as usize] = 3;

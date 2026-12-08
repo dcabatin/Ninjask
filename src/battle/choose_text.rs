@@ -205,6 +205,14 @@ impl Reader<'_> {
             .unwrap_or(true)
     }
 
+    /// Passes on a move request: fainted, or a commanding Tatsugiri.
+    fn passes(&self, slot: usize) -> bool {
+        self.fainted(slot)
+            || self
+                .mon_ref(slot)
+                .is_some_and(|r| self.b.mon(r).vol.commanding)
+    }
+
     fn name(&self, slot: usize) -> String {
         self.mon_ref(slot)
             .map(|r| self.b.mon(r).name.to_string())
@@ -321,7 +329,7 @@ impl Reader<'_> {
         if !is_pass {
             match self.state {
                 RequestState::Move => {
-                    while index < self.n && self.fainted(index) {
+                    while index < self.n && self.passes(index) {
                         self.actions.push(SlotChoice::Pass);
                         index += 1;
                     }
@@ -367,7 +375,7 @@ impl Reader<'_> {
                 }
             }
             RequestState::Move => {
-                if !self.fainted(index) {
+                if !self.passes(index) {
                     let name = self.name(index);
                     return self.err(format!(
                         "Can't pass: Your {name} must make a move (or switch)"

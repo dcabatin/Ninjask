@@ -345,6 +345,10 @@ pub enum AbilityKind {
     Costar,
     /// Color Change: takes the type of a damaging move that hit it.
     ColorChange,
+    /// Commander: a Tatsugiri beside a Dondozo hides inside it.
+    Commander,
+    /// Special Order (Mega Tatsugiri): +1 Special Attack on switch-in.
+    SpecialOrder,
     /// Quick Feet: x1.5 Speed with a status, and paralysis doesn't halve it.
     QuickFeet,
     /// Rivalry: x1.25 power against the same gender, x0.75 against the other.
@@ -612,6 +616,8 @@ impl AbilityKind {
             "download" => Download,
             "costar" => Costar,
             "colorchange" => ColorChange,
+            "commander" => Commander,
+            "specialorder" => SpecialOrder,
             "quickfeet" => QuickFeet,
             "rivalry" => Rivalry,
             "shielddust" => ShieldDust,

@@ -14,7 +14,7 @@ ninjask = pytest.importorskip("ninjask")
 
 from ninjask.paths import ENGINE_ROOT, SHOWDOWN_DIR  # noqa: E402
 
-FORMAT = "gen9championsvgc2026regmc"
+FORMAT = "gen9championsvgc2026regmd"
 
 
 @pytest.fixture(scope="module")
@@ -122,7 +122,12 @@ def test_a_part_may_be_left_to_the_fainted_slot(d, teams):
                     if len(fainted) == 1 and parts[fainted[0]] == "pass":
                         short = parts[1 - fainted[0]]
                         probe = battle.copy()
-                        probe.choose(side, short)  # not "Incomplete choice"
+                        try:
+                            probe.choose(side, short)
+                        except ValueError as e:
+                            # A hidden Imprison may refuse the move itself;
+                            # the choice must not be incomplete.
+                            assert "Unavailable choice" in str(e), e
                         seen += 1
                 try:
                     battle.choose(side, rng.choice(options))
@@ -353,9 +358,11 @@ def test_a_request_is_the_same_after_the_side_has_chosen(d, teams):
 @pytest.mark.parametrize(
     "format_id",
     [
-        "gen9championsbssregmc",  # singles: Showdown's getRandomTarget draws nothing there
+        "gen9championsbssregmd",  # singles: Showdown's getRandomTarget draws nothing there
+        "gen9championsvgc2026regmdbo3",
+        "gen9championsvgc2026regmdots",  # the open team sheets show the gender drawn
+        "gen9championsvgc2026regmc",
         "gen9championsvgc2026regmb",
-        "gen9championsvgc2026regmcots",  # the open team sheets show the gender drawn
     ],
 )
 def test_other_formats_match_showdown(format_id):
@@ -467,3 +474,20 @@ def test_a_benched_future_sight_users_item_still_joins_the_damage_sort(choices):
     )
     found, _ = _custom_games(choices, t1, t2, 80, "futuresight")
     assert not found, found[:2]
+
+
+def test_commander_matches_showdown():
+    """Commander and Order Up (Reg M-D): a Tatsugiri inside its Dondozo, the
+    moves that miss it, targeting around it, trapping and choices."""
+    if not (SHOWDOWN_DIR / "dist").exists():
+        pytest.skip("Pokémon Showdown not built (scripts/setup_showdown.sh)")
+    import os
+    import subprocess
+    import sys
+
+    done = subprocess.run(
+        [sys.executable, str(ENGINE_ROOT / "scripts" / "check_reference.py"), "--synthetic", "--games", "40",
+         "--workers", "2", "--seed", "4", "--require", "commander&orderup,tatsugirinite&orderup"],
+        capture_output=True, text=True, env={**os.environ, "NINJASK_FORMAT": "gen9championsvgc2026regmd"}, timeout=900,
+    )
+    assert done.returncode == 0 and "'matched': 40" in done.stdout, done.stdout[-2000:] + done.stderr[-500:]

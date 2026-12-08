@@ -14,10 +14,10 @@ use ninjask::state::RequestState;
 use ninjask::{Battle, Dex};
 
 fn setup() -> Option<(Arc<Dex>, Vec<Vec<MonSet>>)> {
-    let json = common::format_export("gen9championsvgc2026regmc")?;
+    let json = common::format_export("gen9championsvgc2026regmd")?;
     let root = env!("CARGO_MANIFEST_DIR");
     let dex = Arc::new(Dex::from_json(&json).ok()?);
-    let teams = std::fs::read_to_string(format!("{root}/tests/fixtures/regmc_teams.txt"))
+    let teams = std::fs::read_to_string(format!("{root}/tests/fixtures/regmd_teams.txt"))
         .ok()?
         .lines()
         .filter(|l| !l.trim().is_empty())

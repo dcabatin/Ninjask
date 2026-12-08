@@ -99,7 +99,7 @@ impl Battle {
                 b.attr_move_line(line, "[miss]");
             }
         };
-        if self.invulnerable(src, t, &mv.id) {
+        if self.commanding(t) || self.invulnerable(src, t, &mv.id) {
             miss(self);
             log_line!(self, "|-miss|{si}|{ti}");
             return;

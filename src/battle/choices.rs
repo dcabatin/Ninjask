@@ -386,7 +386,7 @@ impl Battle {
                     "item": m.item.map(|it| self.dex.item(it).id.clone()).unwrap_or_default(),
                     "pokeball": "pokeball",
                     "ability": self.dex.ability(m.ability).id,
-                    "commanding": false,
+                    "commanding": m.vol.commanding && !m.fainted,
                     "reviving": m.is_active && m.position < 2 && side.revival[m.position],
                 })
             })
@@ -460,7 +460,7 @@ impl Battle {
             return push(SlotChoice::Pass);
         };
         let m = self.mon(r);
-        if m.fainted {
+        if m.fainted || m.vol.commanding {
             return push(SlotChoice::Pass);
         }
         // A locked Pokémon (recharging, or striking with a charged move) has

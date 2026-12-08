@@ -20,7 +20,7 @@ import re
 import ninjask
 from ninjask import to_id
 
-FORMAT = "gen9championsvgc2026regmc"
+FORMAT = "gen9championsvgc2026regmd"
 
 
 def main() -> None:

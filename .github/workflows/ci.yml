@@ -7,7 +7,7 @@ name: CI
 #      cargo test --release, after the format export, which the tests that
 #      play battles read (they skip without it);
 #   2. the behaviour fingerprint on the fixture teams (2000 games), which
-#      must print c826ee9bb327b2d8 (README, "Run the checks");
+#      must print 1df4276d0b313ef6 (README, "Run the checks");
 #   3. exact agreement with pinned Showdown on 200 synthetic games and 200
 #      games of the VGCPastes pool (pools/);
 #   4. pytest.
@@ -61,8 +61,8 @@ jobs:
       - name: Build Pokémon Showdown at the pinned commit
         run: ./scripts/setup_showdown.sh
 
-      - name: Export the Reg M-C format
-        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc')"
+      - name: Export the Reg M-D format
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmd')"
 
       - name: Format and lint
         run: |
@@ -75,14 +75,14 @@ jobs:
 
       - name: Fingerprint (fixture teams, 2000 games)
         run: |
-          cargo run --release --example fingerprint -- data/derived/format/gen9championsvgc2026regmc.json tests/fixtures/regmc_teams.txt 2000 | tee fingerprint.txt
-          grep -qx "fingerprint c826ee9bb327b2d8" fingerprint.txt
+          cargo run --release --example fingerprint -- data/derived/format/gen9championsvgc2026regmd.json tests/fixtures/regmd_teams.txt 2000 | tee fingerprint.txt
+          grep -qx "fingerprint 1df4276d0b313ef6" fingerprint.txt
 
       - name: Exact agreement with Showdown (200 synthetic games)
         run: .venv/bin/python scripts/check_reference.py --synthetic --games 200 --workers 4
 
       - name: Exact agreement with Showdown (200 games of real teams)
-        run: .venv/bin/python scripts/check_reference.py --pool pools/vgcpastes-regmc.txt --games 200 --workers 4
+        run: .venv/bin/python scripts/check_reference.py --pool pools/vgcpastes-regmd.txt --games 200 --workers 4
 
       - name: Python tests
         run: .venv/bin/pytest -q

@@ -77,13 +77,13 @@ impl Battle {
         self.mon_mut(holder).move_this_turn_result = result;
     }
 
-    /// `runEvent('Invulnerability')`: a Pokémon charging Phantom Force can't
-    /// be hit, unless the user or the target has No Guard (its handler goes
-    /// first and returns 0).
+    /// `runEvent('Invulnerability')`: a Pokémon charging Phantom Force, or a
+    /// commanding Tatsugiri, can't be hit, unless the user or the target has
+    /// No Guard (its handler goes first and returns 0), or Lock-On.
     pub(crate) fn invulnerable(&self, r: MonRef, t: MonRef, move_id: &str) -> bool {
         use crate::kinds::AbilityKind;
-        self.semi_invulnerable(t)
-            && !self.charging_move_lets_through(t, move_id)
+        (self.commanding(t)
+            || (self.semi_invulnerable(t) && !self.charging_move_lets_through(t, move_id)))
             && !self.has_ability(r, AbilityKind::NoGuard)
             && !self.has_ability(t, AbilityKind::NoGuard)
             && !self.lock_on_source_invulnerability(r, t)

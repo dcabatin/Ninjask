@@ -256,6 +256,8 @@ pub enum MoveKind {
     Payback,
     /// +3 Atk when the move knocks out its target.
     FellStinger,
+    /// Order Up: a boost from the Tatsugiri inside the user.
+    OrderUp,
     /// 20 power for Ash-Greninja with Battle Bond.
     WaterShuriken,
     /// Ignores redirection (`tracksTarget`).
@@ -660,6 +662,7 @@ impl MoveKind {
             "flail" | "reversal" => MoveKind::LowHpPower,
             "payback" => MoveKind::Payback,
             "fellstinger" => MoveKind::FellStinger,
+            "orderup" => MoveKind::OrderUp,
             "watershuriken" => MoveKind::WaterShuriken,
             "snipeshot" => MoveKind::SnipeShot,
             "belch" => MoveKind::Belch,

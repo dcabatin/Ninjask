@@ -126,7 +126,8 @@ class Battle:
         The battle is created under the format's simulator id
         (`FormatSpec.sim_format_id`); a format that forces open team
         sheets opens them here whether or not `ots` was passed, so
-        selecting such a format is enough."""
+        selecting such a format is enough. A Showdown format that forces
+        them (`Force Open Team Sheets`: the Bo3 formats) opens them itself."""
         self.id = self.id or self.sim.new_battle_id()
         spec = _spec(self.format_id)
         r = self.sim.call(
@@ -136,7 +137,7 @@ class Battle:
             seed=self.seed,
             p1={"name": self.p1[0], "team": self.p1[1]},
             p2={"name": self.p2[0], "team": self.p2[1]},
-            ots=self.ots or spec.open_team_sheets,
+            ots=(self.ots or spec.open_team_sheets) and not (spec.open_team_sheets and spec.sim_format_id == spec.id),
             omniscient=omniscient,
             trace=trace,
         )

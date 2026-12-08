@@ -26,7 +26,7 @@ agent the wrong game. Ninjask is meant to be both:
   the same draws in the same order, so a seeded game produces the same log,
   the same requests and the same state after every input. It matches
   Showdown on 1,000 of 1,000 seeded games of random legal teams and 1,000 of
-  1,000 games of 766 real tournament teams from the
+  1,000 games of 171 real Reg M-D tournament teams from the
   [VGCPastes](https://x.com/VGCPastes) Repository
   ([`pools/`](pools/README.md)), and CI replays 400 against Showdown on every
   change (see [How parity is verified](#how-parity-is-verified)).
@@ -36,10 +36,10 @@ agent the wrong game. Ninjask is meant to be both:
   the same machine and teams (`examples/bench.rs --log`,
   `refsim/bench_showdown.js`; a 4-vCPU cloud VM, Xeon at 2.8 GHz).
   A `Battle` is plain data: copying one for search costs microseconds.
-- **Complete for Reg M-C.** All 510 moves (and Struggle) and 166 items in the format, and
-  221 of its 224 abilities (the other three belong only to Pokémon that are
-  not legal in it). All 766 teams of the VGCPastes pool are fully
-  supported. Nothing is silently approximated: `Dex.team_problems`
+- **Complete for Reg M-D.** All 520 moves (and Struggle) and 178 items in the format, and
+  233 of its 236 abilities (the other three belong only to Pokémon that are
+  not legal in it). All 171 teams of the VGCPastes Reg M-D pool (and all
+  766 of the Reg M-C one) are fully supported. Nothing is silently approximated: `Dex.team_problems`
   names anything a team uses that the engine does not simulate.
 - **Built for agents.** Besides the battle itself:
   - a **batched training interface** (`ninjask.Batch`): many battles on all
@@ -64,7 +64,7 @@ simulator underneath them, with the tools to prove it matches the reference.
 ### Python
 
 ```sh
-pip install ninjask      # the Reg M-C formats are bundled
+pip install ninjask      # the Reg M-D formats (and Reg M-C, M-B) are bundled
 ```
 
 One wheel per platform serves CPython 3.12 and every later version (the
@@ -80,7 +80,7 @@ from ninjask.policy import RandomPolicy
 
 team1, team2 = ninjask.verification_teams()[:2]   # 2 of the 4 bundled test teams, Showdown's packed format
 result = ninjask.play_engine_game(
-    "gen9championsvgc2026regmc", 1, team1, team2, RandomPolicy(1), RandomPolicy(2)
+    "gen9championsvgc2026regmd", 1, team1, team2, RandomPolicy(1), RandomPolicy(2)
 )  # format, seed, teams, policies; winner is "p1", "p2" or None
 print(result.winner, result.turns)
 ```
@@ -96,7 +96,7 @@ from ninjask import Battle, dex
 from ninjask.policy import RandomPolicy
 
 team1, team2 = ninjask.verification_teams()[:2]
-d = dex("gen9championsvgc2026regmc")
+d = dex("gen9championsvgc2026regmd")
 assert d.team_problems(team1) == []  # [] when the engine fully supports the team
 
 b = Battle(d, team1, team2, seed=1)
@@ -138,7 +138,7 @@ index to each:
 import numpy as np
 import ninjask
 
-d = ninjask.dex("gen9championsvgc2026regmc")
+d = ninjask.dex("gen9championsvgc2026regmd")
 teams = ninjask.verification_teams()
 n = 64
 batch = ninjask.Batch(d, n)  # 64 battles, stepped on all cores
@@ -176,7 +176,7 @@ use std::{error::Error, sync::Arc};
 use ninjask::{rng::Rng, Battle, Dex};
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let dex = Arc::new(Dex::from_json(&std::fs::read_to_string("gen9championsvgc2026regmc.json")?)?);
+    let dex = Arc::new(Dex::from_json(&std::fs::read_to_string("gen9championsvgc2026regmd.json")?)?);
     let pool = std::fs::read_to_string("teams.txt")?; // one packed team per line
     let teams: Vec<&str> = pool.lines().collect();
 
@@ -203,8 +203,8 @@ the program above, copy the format and the test teams out of the wheel:
 ```sh
 pip install ninjask
 D=$(python -c "import ninjask, pathlib; print(pathlib.Path(ninjask.__file__).parent / 'data')")
-cp "$D/formats/gen9championsvgc2026regmc.json" .
-cp "$D/regmc_teams.txt" teams.txt
+cp "$D/formats/gen9championsvgc2026regmd.json" .
+cp "$D/regmd_teams.txt" teams.txt
 ```
 
 The [API overview](#api-overview) lists everything else; `cargo doc --open`
@@ -231,10 +231,10 @@ Contributions are welcome, and the most valuable ones are concrete:
 
 ## Scope and parity
 
-- **Format.** Champions doubles under the Reg M-C rules: bring 6, pick 4,
+- **Format.** Champions doubles under the Reg M-D rules: bring 6, pick 4,
   Mega Evolution, no Terastallization, the Champions stat-point system, and its
-  changed status and damage mechanics. Other regulations (M-A, M-B, and later
-  ones) are data changes: the rules, species, moves, items and abilities are
+  changed status and damage mechanics. Other regulations (M-A, M-B, M-C, and
+  later ones) are data changes, plus any mechanics their new content brings: the rules, species, moves, items and abilities are
   loaded from a JSON export of Showdown's data, not compiled in.
 - **Parity.** For the entities it supports, the engine matches one pinned
   Showdown commit (`refsim/SHOWDOWN_COMMIT`) exactly. Run in *reference mode*, it
@@ -264,7 +264,7 @@ engine with it; all need Node.js and the Showdown checkout (see
 | `scripts/verify_engine.py` | Outcome distributions. At sampled decision points the Showdown state is imported into the engine and one joint choice is played N times in each simulator. A χ² test of homogeneity per feature (HP, status, boosts, volatiles, fainting, field, the winner) plus an exact-support check, with false-discovery-rate control across all comparisons. `--focus ids` concentrates on named moves, abilities and items. |
 | `scripts/check_tracker.py` | The protocol tracker (below) against the true state: a player's view of its own side matches exactly, and everything it believes about the foe is true. It runs on engine games, on Showdown games (`--showdown`) and with open team sheets (`--ots`). |
 
-`NINJASK_FORMAT=gen9championsbssregmc` (singles), `gen9championsvgc2026regmb`, `gen9championsvgc2026regmcots` or a custom-game format points `check_reference.py`, `check_chaos.py` and `check_choices.py` at that format.
+`NINJASK_FORMAT=gen9championsbssregmd` (singles), `gen9championsvgc2026regmdbo3`, `gen9championsvgc2026regmdots`, an earlier regulation (`gen9championsvgc2026regmc`, `gen9championsbssregmc`, `gen9championsvgc2026regmcots`, `gen9championsvgc2026regmb`) or a custom-game format points `check_reference.py`, `check_chaos.py` and `check_choices.py` at that format.
 
 The reference and tracker checks run on a pool of real-looking teams and on
 `--synthetic` teams: random legal teams built over every supported move,
@@ -277,10 +277,10 @@ harness on a few games.
 ## Known limitations
 
 - **Three abilities are not simulated:** Gulp Missile, Ice Face and Shields
-  Down. They belong only to formes that are not legal in Reg M-C
+  Down. They belong only to formes that are not legal in Reg M-D
   (Cramorant-Gulping and -Gorging, Eiscue-Noice, Minior-Meteor);
   `Dex.team_problems` names them if a team uses them.
-- **One pinned Showdown.** Parity is with commit `3a766f2` (2026-10-13).
+- **One pinned Showdown.** Parity is with commit `20923d4` (2026-12-07).
   Changes Showdown makes after it are not followed until the pin moves. The
   tracker reads logs from the live server, which may run a newer version.
 - **Wheels** are for CPython 3.12 and later on the platforms listed in the
@@ -318,8 +318,8 @@ pip install -e '.[test]'
 # Pokémon Showdown at the pinned commit, cloned and built into third_party/
 ./scripts/setup_showdown.sh
 
-# The Reg M-C format, exported from Showdown to data/derived/format/
-python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc')"
+# The Reg M-D format, exported from Showdown to data/derived/format/
+python -c "import ninjask; ninjask.load('gen9championsvgc2026regmd')"
 
 # Rust and Python tests
 cargo test --release
@@ -337,9 +337,10 @@ that need Showdown skip themselves when it is not built.
 The engine loads a format from a JSON export of Showdown's data,
 `data/derived/format/<format>.json`, which `ninjask.dex(format)` and
 `ninjask.load(format)` generate from the Showdown checkout on first use. One
-exported format is derived rather than Showdown's own:
-`gen9championsvgc2026regmcots` (PKMN Arena's open-team-sheets Reg M-C) is the
-base format with its sheet rule forced open, built by `refsim/export_format.js`;
+kind of exported format is derived rather than Showdown's own:
+`gen9championsvgc2026regmdots` and `gen9championsvgc2026regmcots` (PKMN Arena's
+open-team-sheets Reg M-D and Reg M-C) are each the base format with its sheet
+rule forced open, built by `refsim/export_format.js`;
 its `FormatSpec` reports `open_team_sheets` and the base format it derives from.
 
 ### Run the checks
@@ -352,20 +353,20 @@ python scripts/check_reference.py --synthetic --games 1000 --workers 4
 # Outcome distributions, tracker, support report
 python scripts/verify_engine.py --cases 100 --n 300
 python scripts/check_tracker.py --games 100
-python scripts/report_support.py --pool tests/fixtures/regmc_teams.txt
+python scripts/report_support.py --pool tests/fixtures/regmd_teams.txt
 
 # Throughput (add --log for logging on), Showdown's for comparison, and the fingerprint
-cargo run --release --example bench -- data/derived/format/gen9championsvgc2026regmc.json tests/fixtures/regmc_teams.txt 20000
-node refsim/bench_showdown.js tests/fixtures/regmc_teams.txt 300
-cargo run --release --example fingerprint -- data/derived/format/gen9championsvgc2026regmc.json tests/fixtures/regmc_teams.txt 2000
+cargo run --release --example bench -- data/derived/format/gen9championsvgc2026regmd.json tests/fixtures/regmd_teams.txt 20000
+node refsim/bench_showdown.js tests/fixtures/regmd_teams.txt 300
+cargo run --release --example fingerprint -- data/derived/format/gen9championsvgc2026regmd.json tests/fixtures/regmd_teams.txt 2000
 ```
 
-On the bundled fixture teams (`tests/fixtures/regmc_teams.txt`) the fingerprint is
-`c826ee9bb327b2d8`. A change that preserves behaviour must leave it unchanged.
+On the bundled fixture teams (`tests/fixtures/regmd_teams.txt`) the fingerprint is
+`1df4276d0b313ef6`. A change that preserves behaviour must leave it unchanged.
 
 The bench plays random legal games on one thread with logging off: about
 5,400 to 6,700 games/s over ten runs on one core of a 4-vCPU cloud VM (Xeon
-at 2.8 GHz), on the four fixture teams or on the VGCPastes pool
+at 2.8 GHz), measured on the four Reg M-C fixture teams or on the VGCPastes Reg M-C pool
 (`pools/vgcpastes-regmc.txt`; about 720,000 instructions per game under
 callgrind, 780,000 on the fixture teams). Speed on shared hosts varies by 10% or
 more between runs, so compare instruction counts (`valgrind --tool=callgrind`
@@ -373,7 +374,7 @@ on the bench, a release build with debug info) rather than games/s across
 days.
 
 `check_reference.py` and `check_tracker.py` play on a pool of real teams when
-you give one (`--pool pools/vgcpastes-regmc.txt`, or any file with one packed
+you give one (`--pool pools/vgcpastes-regmd.txt`, or any file with one packed
 team per line; or the
 `supported-*.txt` pools that `report_support.py` writes to
 `data/derived/teams/`), else on the fixture teams, and on random legal teams
@@ -509,7 +510,7 @@ structured side choices (`&[SlotChoice]`) and returns
 import ninjask
 from ninjask import EnumerationMode
 
-d = ninjask.dex("gen9championsvgc2026regmc")
+d = ninjask.dex("gen9championsvgc2026regmd")
 team1, team2 = ninjask.verification_teams()[:2]
 battle = ninjask.Battle(d, team1, team2, seed=1)
 battle.choose("p1", "team 1234")

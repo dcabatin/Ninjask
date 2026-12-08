@@ -3,6 +3,7 @@
 //! events where Showdown runs them. Callers in moves/, conditions/, events/ and
 //! items/ invoke these at the matching points.
 
+mod commander;
 mod copy;
 mod forms;
 mod illusion;
@@ -1041,7 +1042,11 @@ impl Battle {
     pub(crate) fn pressure_pp(&self, src: MonRef, mv: &Move, targets: &[MonRef]) -> u8 {
         // `mustpressure` moves (Imprison...) count every foe, whatever they target.
         let pressured: ActiveList = match mv.target {
-            _ if mv.has(MoveFlag::MustPressure) => self.foes_of(src),
+            _ if mv.has(MoveFlag::MustPressure) => self
+                .foes_of(src)
+                .into_iter()
+                .filter(|&x| !self.commanding(x))
+                .collect(),
             Target::FoeSide => ActiveList::new(),
             Target::All => self.foes_of(src),
             Target::AllySide | Target::AllyTeam => ActiveList::new(),

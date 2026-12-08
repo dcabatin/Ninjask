@@ -4,7 +4,7 @@
  * JSON, so other code (the engine, agents, team tools) can read the
  * format as data instead of hardcoding it.
  *
- * Usage: node refsim/export_format.js gen9championsvgc2026regmc > out.json
+ * Usage: node refsim/export_format.js gen9championsvgc2026regmd > out.json
  *
  * Contents: the resolved rule table, legal species (with base stats, types,
  * abilities and Mega/forme links), every move, item and ability those
@@ -25,12 +25,16 @@ if (!formatId) {
 	process.exit(2);
 }
 // Format ids Showdown does not define, derived from a base format by
-// swapping a ruleset entry. PKMN Arena's open-team-sheets ladder for Reg M-C
-// is the base format with sheets forced open; Showdown's own spelling of
+// swapping a ruleset entry. PKMN Arena's open-team-sheets ladders (Reg M-D,
+// and Reg M-C before it) are the base format with sheets forced open; Showdown's own spelling of
 // that swap is its Bo3 format, which also adds "Best of = 3", so the arena
 // format is derived here instead. Legality and game data are the base
 // format's; only the sheet rule (and the recorded `derivedFrom`) differ.
 const DERIVED_FORMATS = {
+	gen9championsvgc2026regmdots: {
+		base: 'gen9championsvgc2026regmd',
+		swap: ['Open Team Sheets', 'Force Open Team Sheets'],
+	},
 	gen9championsvgc2026regmcots: {
 		base: 'gen9championsvgc2026regmc',
 		swap: ['Open Team Sheets', 'Force Open Team Sheets'],

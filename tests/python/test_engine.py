@@ -38,12 +38,12 @@ def test_support_is_honest():
     assert d.team_problems("Garchomp||lifeorb|roughskin|Protect,Earthquake|Jolly|||||50|") == []
     # A Mega Stone is checked with the Mega's ability too (Mega Sol is ported now).
     assert d.team_problems("Meganium||meganiumite|overgrow|Protect,Earthquake|Jolly|||||50|") == []
-    # Every move, item and ability of Reg M-C is supported, but the abilities
+    # Every move, item and ability of Reg M-D is supported, but the abilities
     # of species it bans (Cramorant, Eiscue, Minior), which are still
     # reported as unsupported.
-    regmc = "gen9championsvgc2026regmc"
-    d = dex(regmc)
-    spec = json.loads((FORMAT_DIR / f"{regmc}.json").read_text())
+    regmd = "gen9championsvgc2026regmd"
+    d = dex(regmd)
+    spec = json.loads((FORMAT_DIR / f"{regmd}.json").read_text())
     unported = {"gulpmissile", "iceface", "shieldsdown"}
     assert [m["id"] for m in spec["moves"] if d.move_support(m["id"]).startswith("unsupported")] == []
     assert set(d.supported_items()) >= {i["id"] for i in spec["items"]}

@@ -44,12 +44,12 @@ cargo clippy --release --all-targets --features python-module -- -D warnings
 cargo test --release
 pytest -q
 python scripts/check_reference.py --synthetic --games 200 --workers 4
-python scripts/check_reference.py --pool pools/vgcpastes-regmc.txt --games 200 --workers 4
-cargo run --release --example fingerprint -- data/derived/format/gen9championsvgc2026regmc.json tests/fixtures/regmc_teams.txt 2000
+python scripts/check_reference.py --pool pools/vgcpastes-regmd.txt --games 200 --workers 4
+cargo run --release --example fingerprint -- data/derived/format/gen9championsvgc2026regmd.json tests/fixtures/regmd_teams.txt 2000
 ```
 
 - **A change that should not change behaviour** (a refactor, a speed-up)
-  must leave the fingerprint at `c826ee9bb327b2d8`. If it changes, the change
+  must leave the fingerprint at `1df4276d0b313ef6`. If it changes, the change
   altered behaviour, and the reference check says where.
 - **A change that does change behaviour** must match Showdown: run
   `check_reference.py` on more games (`--games 1000`, with and without

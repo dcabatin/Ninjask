@@ -1227,11 +1227,13 @@ impl Battle {
         // being blocked without one (`NOT_FAIL`: Protect, Wide Guard).
         let mut failed = false;
 
-        // 0. Invulnerability (Helping Hand is exempt): the move misses.
-        if kind != MoveKind::HelpingHand && !self.skips_invulnerability(r, kind) {
+        // 0. Invulnerability (Helping Hand is exempt): the move misses. A
+        // commanding Tatsugiri is missed outright, before the event.
+        if kind != MoveKind::HelpingHand {
+            let skips = self.skips_invulnerability(r, kind);
             let mut next = ActiveList::new();
             for &t in &live {
-                if self.invulnerable(r, t, &mv.id) {
+                if self.commanding(t) || (!skips && self.invulnerable(r, t, &mv.id)) {
                     if smart {
                         smart = false;
                     } else {

@@ -46,10 +46,14 @@ impl Battle {
             Target::AdjacentAlly if self.sides[r.0].n_active == 1 => None,
             _ if self.sides[r.0].n_active == 1 => self.active(1 - r.0, 0),
             Target::AdjacentAlly => {
-                let allies = if self.mon(r).fainted {
+                // Champions: never a commanding Tatsugiri.
+                let allies: ActiveList = if self.mon(r).fainted {
                     ActiveList::new()
                 } else {
                     self.allies_of(r)
+                        .into_iter()
+                        .filter(|&x| !self.commanding(x))
+                        .collect()
                 };
                 if allies.is_empty() {
                     None
@@ -58,7 +62,11 @@ impl Battle {
                 }
             }
             _ => {
-                let foes = self.foes_of(r);
+                let foes: ActiveList = self
+                    .foes_of(r)
+                    .into_iter()
+                    .filter(|&x| !self.commanding(x))
+                    .collect();
                 if foes.is_empty() {
                     self.active(1 - r.0, 0)
                 } else {
@@ -81,7 +89,10 @@ impl Battle {
     ) -> Option<MonRef> {
         // Dragon Darts: whatever stands at the chosen spot, else a random target.
         if smart {
-            return match self.at_loc(r, loc).filter(|&t| !self.mon(t).fainted) {
+            return match self
+                .at_loc(r, loc)
+                .filter(|&t| !self.mon(t).fainted && !self.commanding(t))
+            {
                 Some(t) => Some(t),
                 None => self.get_random_target(r, target),
             };
@@ -98,7 +109,9 @@ impl Battle {
         if target != Target::RandomNormal && self.target_ok(r.0, self.mon(r).position, loc, target)
         {
             if let Some(t) = self.at_loc(r, loc) {
-                if !self.mon(t).fainted {
+                // Champions: a commanding Tatsugiri is out of reach like a
+                // fainted Pokémon (an ally one stays the target).
+                if !self.mon(t).fainted && !self.commanding(t) {
                     return Some(t);
                 }
                 if t.0 == r.0 {
@@ -126,11 +139,15 @@ impl Battle {
     ) -> (ActiveList, Option<MonRef>) {
         let s = r.0;
         let foe = 1 - s;
+        // Champions leaves out a commanding Tatsugiri throughout.
         let standing = |b: &Battle, x: MonRef| !b.mon(x).fainted && b.mon(x).hp > 0;
+        let not_commanding = |b: &Battle, l: ActiveList| -> ActiveList {
+            l.into_iter().filter(|&x| !b.commanding(x)).collect()
+        };
         let allies_and_self = |b: &Battle| -> ActiveList {
             (0..b.sides[s].n_active)
                 .filter_map(|sl| b.active(s, sl))
-                .filter(|&x| standing(b, x))
+                .filter(|&x| standing(b, x) && !b.commanding(x))
                 .collect()
         };
         match target_type {
@@ -156,10 +173,10 @@ impl Battle {
             Target::AllAdjacent | Target::AllAdjacentFoes => {
                 let mut targets = ActiveList::new();
                 if target_type == Target::AllAdjacent && !self.mon(r).fainted {
-                    targets.extend(self.allies_of(r));
+                    targets.extend(not_commanding(self, self.allies_of(r)));
                 }
                 if !self.mon(r).fainted {
-                    targets.extend(self.foes_of(r));
+                    targets.extend(not_commanding(self, self.foes_of(r)));
                 }
                 let retarget = match (targets.last(), target) {
                     (Some(&last), t) if !t.map(|t| targets.contains(&t)).unwrap_or(false) => {
@@ -173,7 +190,7 @@ impl Battle {
             _ => {
                 let selected = target;
                 let mut t = match target {
-                    Some(t) if !(self.mon(t).fainted && t.0 != s) => t,
+                    Some(t) if !((self.mon(t).fainted || self.commanding(t)) && t.0 != s) => t,
                     // A fainted foe target: retarget at random.
                     _ => match self.get_random_target(r, target_type) {
                         Some(t) => t,
@@ -203,8 +220,8 @@ impl Battle {
                         .filter_map(|sl| self.active(t.0, sl))
                         .find(|&x| x != t && !self.mon(x).fainted && !self.mon(t).fainted);
                     match ally {
-                        Some(a) if a != r && self.mon(a).hp > 0 => {
-                            list = if self.mon(t).hp == 0 {
+                        Some(a) if a != r && self.mon(a).hp > 0 && !self.commanding(a) => {
+                            list = if self.mon(t).hp == 0 || self.commanding(t) {
                                 [a].into_iter().collect()
                             } else {
                                 [t, a].into_iter().collect()
@@ -216,7 +233,7 @@ impl Battle {
                     self.smart_target = list.len() > 1;
                 }
                 // A future move still aims at a fainted Pokémon's slot.
-                if self.mon(t).fainted && !future {
+                if (self.mon(t).fainted || self.commanding(t)) && !future {
                     return (ActiveList::new(), None);
                 }
                 let retarget = if selected != Some(t) { Some(t) } else { None };
@@ -286,6 +303,7 @@ impl Battle {
                 m.vol.syrup_bomb = fix(m.vol.syrup_bomb);
                 // Partial trapping's user, kept while it is off the field.
                 m.vol.partial_trap_source = fix(m.vol.partial_trap_source);
+                m.vol.commanded = fix(m.vol.commanded);
             }
         }
     }

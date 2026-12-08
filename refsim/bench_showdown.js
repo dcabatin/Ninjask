@@ -36,7 +36,7 @@ function choices(req) {
 let turns = 0;
 const t0 = process.hrtime.bigint();
 for (let g = 0; g < games; g++) {
-  const b = new Battle({formatid: 'gen9championsvgc2026regmc', seed: [g, 1, 2, 3]});
+  const b = new Battle({formatid: 'gen9championsvgc2026regmd', seed: [g, 1, 2, 3]});
   b.setPlayer('p1', {name: 'A', team: teams[g % teams.length]});
   b.setPlayer('p2', {name: 'B', team: teams[(g * 7 + 3) % teams.length]});
   let guard = 0;

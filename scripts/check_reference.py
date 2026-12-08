@@ -38,7 +38,7 @@ from ninjask import focus_teams, supported_test_team, verification_teams
 from ninjask.refsim import Battle, RefSim, seed_from_int
 from ninjask.refsim import _spec as _refsim_spec
 
-FORMAT = os.environ.get("NINJASK_FORMAT", "gen9championsvgc2026regmc")  # e.g. gen9championsbssregmc (singles)
+FORMAT = os.environ.get("NINJASK_FORMAT", "gen9championsvgc2026regmd")  # e.g. gen9championsbssregmd (singles)
 GAME_TYPE = load_format(FORMAT).game_type
 TURN_LIMIT = 150
 

@@ -23,6 +23,8 @@ enum SwitchInHandler {
     Opportunist,
     /// Mirror Herb's `onAnySwitchIn` (priority -3).
     MirrorHerb,
+    /// Commander's `onAnySwitchIn` (priority -2).
+    Commander,
 }
 
 impl Battle {
@@ -124,6 +126,10 @@ impl Battle {
                 let key = self.mon(r).speed as i64 * 4 - rank(r);
                 handlers.push((r, SwitchInHandler::MirrorHerb, -3, key, 8, 0));
             }
+            if self.raw_ability_kind(r) == AbilityKind::Commander {
+                let key = self.mon(r).speed as i64 * 4 - rank(r);
+                handlers.push((r, SwitchInHandler::Commander, -2, key, 7, 0));
+            }
         }
         self.turn_state.sorting = false;
         self.speed_sort_by(&mut handlers, |a, b| {
@@ -166,6 +172,7 @@ impl Battle {
                 SwitchInHandler::WhiteHerb => self.white_herb_check(r),
                 SwitchInHandler::Opportunist => self.opportunist_release(r),
                 SwitchInHandler::MirrorHerb => self.mirror_herb_release(r),
+                SwitchInHandler::Commander => self.commander_update(r),
                 SwitchInHandler::ToxicSpikes => self.toxic_spikes_switch_in(r),
                 SwitchInHandler::StealthRock => self.stealth_rock_switch_in(r),
                 SwitchInHandler::HealingWish => self.healing_wish_on_switch_in(r),

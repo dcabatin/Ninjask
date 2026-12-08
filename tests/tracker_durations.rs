@@ -11,7 +11,7 @@ use ninjask::tracker::Tracker;
 use ninjask::Dex;
 
 fn dex() -> Option<Arc<Dex>> {
-    let json = common::format_export("gen9championsvgc2026regmc")?;
+    let json = common::format_export("gen9championsvgc2026regmd")?;
     Some(Arc::new(Dex::from_json(&json).ok()?))
 }
 

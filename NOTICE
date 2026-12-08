@@ -43,11 +43,12 @@ VGCPastes Repository
 https://docs.google.com/spreadsheets/d/1axlwmzPA49rYkqXh7zHvAtSP-TKbM0ijGYBPRflLSWw
 curated by VGCPastes (https://x.com/VGCPastes)
 
-pools/vgcpastes-regmc.txt holds the Reg M-C teams of its "Champions M-C" tab,
-shared publicly by their players and packed by the pinned Showdown
-(scripts/build_vgcpastes_pool.py); pools/vgcpastes-regmc.txt.ids traces each
-team to its row. The pool is used to verify the engine and is not part of
-the crate or the Python package.
+pools/vgcpastes-regmd.txt and pools/vgcpastes-regmc.txt hold the Reg M-D and
+Reg M-C teams of its "Champions M-D" and "Champions M-C" tabs, shared publicly
+by their players and packed by the pinned Showdown
+(scripts/build_vgcpastes_pool.py); each pool's .ids file traces each team to
+its row. The pools are used to verify the engine and are not part of the
+crate or the Python package.
 
 pokemon-showdown-rs
 -------------------

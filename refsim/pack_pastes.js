@@ -1,14 +1,16 @@
 // Packs Showdown-format pastes with the pinned Showdown and keeps the teams
-// its validator accepts for Reg M-C (scripts/build_vgcpastes_pool.py).
-//   node refsim/pack_pastes.js <showdown dir> <dir of paste .json files> <out.txt>
+// its validator accepts for the format (scripts/build_vgcpastes_pool.py).
+//   node refsim/pack_pastes.js <showdown dir> <dir of paste .json files> <out.txt> [format]
+// The format defaults to gen9championsvgc2026regmd.
 // Writes <out.txt> (one packed team per line, duplicates dropped),
 // <out.txt>.ids (the sheet's team ID of each line) and <out.txt>.status.tsv
 // (each paste's verdict).
 const fs = require('fs'), path = require('path');
 const SD = process.argv[2], dir = process.argv[3], out = process.argv[4];
+const formatId = process.argv[5] || 'gen9championsvgc2026regmd';
 const {Teams} = require(path.join(SD, 'dist/sim/teams'));
 const {TeamValidator} = require(path.join(SD, 'dist/sim/team-validator'));
-const v = TeamValidator.get('gen9championsvgc2026regmc');
+const v = TeamValidator.get(formatId);
 const files = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort((a, b) => parseInt(a.slice(2)) - parseInt(b.slice(2)));
 const kept = [], why = {}, rows = [];
 for (const f of files) {

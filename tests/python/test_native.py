@@ -13,7 +13,7 @@ np = pytest.importorskip("numpy")
 
 from ninjask.choices import joint_choices, team_preview_choices  # noqa: E402
 
-FORMAT = "gen9championsvgc2026regmc"
+FORMAT = "gen9championsvgc2026regmd"
 
 
 @pytest.fixture(scope="module")

@@ -141,6 +141,11 @@ impl Battle {
             | AbilityKind::WaterBubble => m.status != Status::None,
             AbilityKind::Trace => m.ability_state.seek == Some(true),
             AbilityKind::IntimidateImmune => v.taunt > 0 || v.confusion > 0,
+            AbilityKind::Commander => {
+                self.sides[r.0].n_active == 2
+                    && (v.commanding
+                        || self.dex.species(m.base_species).base_species == "Tatsugiri")
+            }
             _ => false,
         };
         if ability {
@@ -168,6 +173,10 @@ impl Battle {
     /// The abilities' `onUpdate`: Disguise, status-immune abilities cure,
     /// Trace, Oblivious, Own Tempo.
     pub(crate) fn ability_update(&mut self, r: MonRef) {
+        if self.raw_ability_kind(r) == AbilityKind::Commander {
+            self.commander_update(r);
+            return;
+        }
         // Only these abilities have an Update handler (Oblivious and Own
         // Tempo are IntimidateImmune). A suppressed ability's kind is None,
         // so when the raw ability is none of them, no handler below acts.

@@ -35,7 +35,7 @@ IN_CHECKOUT = (REFSIM_DIR / "SHOWDOWN_COMMIT").is_file()
 # The data bundled into a built wheel (scripts/bundle_data.sh)
 PACKAGE_DATA = Path(__file__).resolve().parent / "data"
 FIXTURE_POOL = (
-    ENGINE_ROOT / "tests" / "fixtures" / "regmc_teams.txt" if IN_CHECKOUT else PACKAGE_DATA / "regmc_teams.txt"
+    ENGINE_ROOT / "tests" / "fixtures" / "regmd_teams.txt" if IN_CHECKOUT else PACKAGE_DATA / "regmd_teams.txt"
 )
 
 

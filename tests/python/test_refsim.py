@@ -8,7 +8,7 @@ from ninjask.paths import FIXTURE_POOL, SHOWDOWN_DIR
 from ninjask.refsim import Battle, RefSim, seed_from_int
 from ninjask.play import play_game
 
-FORMAT = "gen9championsvgc2026regmc"
+FORMAT = "gen9championsvgc2026regmd"
 TEAMS = FIXTURE_POOL.read_text().splitlines()
 
 pytestmark = pytest.mark.skipif(

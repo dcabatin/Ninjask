@@ -52,7 +52,7 @@ impl Battle {
             // whenever the user can switch.
             MoveKind::ChillyReception => {
                 let set = self.set_weather(Weather::Snow, r, None);
-                let can_switch = self.can_switch_side(r.0);
+                let can_switch = self.can_switch_side(r.0) && self.mon(r).vol.commanded.is_none();
                 if let Some(id) = self
                     .dex
                     .move_id("chillyreception")

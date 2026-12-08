@@ -355,8 +355,8 @@ def significant(results: list[CaseResult]) -> list[Comparison]:
     return [cmp for cmp, f in zip(comps, flagged) if f or cmp.support_mismatch]
 
 
-# The default for `--teams pool`: a pool of Reg M-C team sheets with placeholder spreads (not shipped; pass --pool).
-SHEETS_POOL = TEAMS_DIR / "gen9championsvgc2026regmc-sheets-placeholder.txt"
+# The default for `--teams pool`: a pool of Reg M-D team sheets with placeholder spreads (not shipped; pass --pool).
+SHEETS_POOL = TEAMS_DIR / "gen9championsvgc2026regmd-sheets-placeholder.txt"
 
 
 def supported_pool_teams(format_id: str, pool: Path = SHEETS_POOL) -> list[str]:
@@ -376,7 +376,7 @@ def verify(
     pool_file: Path | None = None,
 ) -> dict:
     """Run `cases` comparisons. `teams` picks the test teams: "supported"
-    (generated from everything the engine supports), "pool" (real Reg M-C
+    (generated from everything the engine supports), "pool" (real Reg M-D
     teams the engine fully supports) or "generic" (no abilities, items or
     ported moves). `focus` concentrates supported teams on these move,
     ability and item ids. `pool_file` is the team file for "pool" (default

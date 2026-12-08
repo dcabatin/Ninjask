@@ -82,14 +82,19 @@ impl Battle {
         }
         // Shed Shell and Run Away (Champions): `onTrapPokemon` and
         // `onMaybeTrapPokemon` (priority -10) clear `trapped` and
-        // `maybeTrapped` after everything but the Commander volatiles (not in
-        // the engine) set them.
+        // `maybeTrapped` after everything but the Commander volatiles set them.
         if self.item_kind(r) == Some(ItemKind::ShedShell)
             || self.has_ability(r, AbilityKind::RunAway)
         {
             let m = self.mon_mut(r);
             m.trapped = Trapped::No;
             m.maybe_trapped = false;
+        }
+        // `commanding` and `commanded` (priority -11) trap outright, Ghost
+        // or not, past Shed Shell.
+        let v = &self.mon(r).vol;
+        if v.commanding || v.commanded.is_some() {
+            self.mon_mut(r).trapped = Trapped::Yes;
         }
         // Switches would be given away if a foe might have a trapping
         // ability: for each ability its species (as shown, under Illusion)

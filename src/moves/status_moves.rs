@@ -255,8 +255,16 @@ impl Battle {
             self.add_self_volatile(r, v);
         }
         if mv.force_switch {
-            for &t in hit.iter().filter(|t| !blocked.contains(t)) {
-                self.force_switch_target(r, t);
+            // DragOut returning false (Commander) fails a status move there.
+            let held: Small<MonRef> = hit
+                .iter()
+                .copied()
+                .filter(|t| !blocked.contains(t))
+                .filter(|&t| !self.force_switch_target(r, t, true))
+                .collect();
+            for t in held {
+                blocked.push(t);
+                hit.retain(|x| *x != t);
             }
         }
         // A substitute's null, a failure and NOT_FAIL (Heal Pulse at full HP)
@@ -311,19 +319,34 @@ impl Battle {
 
     /// The forceSwitch step (Roar, Dragon Tail): mark the target to be
     /// dragged out after the action, unless Guard Dog or Suction Cups hold it.
-    pub(super) fn force_switch_target(&mut self, src: MonRef, t: MonRef) {
+    /// False when DragOut returned `false` (Commander's volatiles): a status
+    /// move then fails there (`-fail` on the user, `[still]`).
+    pub(super) fn force_switch_target(&mut self, src: MonRef, t: MonRef, status: bool) -> bool {
         if self.mon(t).hp == 0 || self.mon(src).hp == 0 || !self.can_switch_side(t.0) {
-            return;
+            return true;
+        }
+        let v = &self.mon(t).vol;
+        if v.commanding || v.commanded.is_some() {
+            if status {
+                self.fail_move(src);
+            }
+            return false;
         }
         if self.drag_out_blocked(t) {
-            return;
+            return true;
         }
         self.mon_mut(t).force_switch_flag = true;
+        true
     }
 
     /// `runEvent('DragOut')`: Guard Dog and Suction Cups, then Ingrain, hold
     /// the Pokémon in place (each announcing itself).
     pub(crate) fn drag_out_blocked(&mut self, t: MonRef) -> bool {
+        // `commanding` and `commanded` (priority 2) hold it silently.
+        let v = &self.mon(t).vol;
+        if v.commanding || v.commanded.is_some() {
+            return true;
+        }
         if matches!(
             self.ability_kind(t),
             crate::kinds::AbilityKind::GuardDog | crate::kinds::AbilityKind::SuctionCups
@@ -1038,7 +1061,7 @@ impl Battle {
             MoveKind::BatonPass => {
                 // onHit fails (NOT_FAIL) with nothing to switch to; then
                 // selfSwitch makes the move fail.
-                if !self.can_switch_side(r.0) {
+                if !self.can_switch_side(r.0) || self.mon(r).vol.commanded.is_some() {
                     self.fail_move(r);
                     return false;
                 }
@@ -1418,7 +1441,7 @@ impl Battle {
     pub(crate) fn shed_tail(&mut self, r: MonRef, t: MonRef, mv: &Move) -> bool {
         let ti = self.ident(t);
         let m = self.mon(t);
-        if !self.can_switch_side(r.0) {
+        if !self.can_switch_side(r.0) || self.mon(r).vol.commanded.is_some() {
             log_line!(self, "|-fail|{ti}");
             return false;
         }

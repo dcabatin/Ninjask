@@ -1,4 +1,4 @@
-"""How much of a Reg M-C team pool does the engine support?
+"""How much of a Reg M-D team pool does the engine support?
 
 Reads a team pool (by default <data>/teams/<format>-pastes.txt, one packed team per line), asks the engine which
 moves, items and abilities each team uses that it can't simulate, and ranks
@@ -33,7 +33,7 @@ def entity(problem: str) -> str:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--format", default="gen9championsvgc2026regmc")
+    p.add_argument("--format", default="gen9championsvgc2026regmd")
     p.add_argument("--engine-format", default="gen9championsdoublescustomgame")
     p.add_argument("--top", type=int, default=40)
     p.add_argument("--pool", type=Path, help="team pool to read (default: <data>/teams/<format>-pastes.txt)")

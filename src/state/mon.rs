@@ -165,6 +165,12 @@ pub struct Volatiles {
     pub trapped: Option<(usize, usize)>,
     /// A `trapped` with no trapper (Champions No Retreat adds it to itself).
     pub trapped_unlinked: bool,
+    /// Commander: a Tatsugiri inside its Dondozo ally (`commanding`): it
+    /// can't act, be targeted, switch out or be dragged out.
+    pub commanding: bool,
+    /// The Dondozo a Tatsugiri commands (`commanded`, with that Tatsugiri
+    /// as its source): it can't switch out or be dragged out.
+    pub commanded: Option<(usize, usize)>,
     /// `trapper`: the Pokémon this one keeps trapped, a bit per
     /// `(side, position)` (`side * 8 + position`); none when 0.
     pub trapper: u16,

@@ -2,6 +2,79 @@
 
 ## Unreleased
 
+## 0.5.0 (2026-12-08)
+
+Pokémon Champions has moved to Regulation M-D, and Ninjask moves with it:
+Reg M-D is now the default format everywhere. The Showdown pin moves to
+`20923d4` (2026-12-07), which defines the Reg M-D formats, and the engine
+ports everything the new regulation and the new pin bring. Earlier
+regulations (M-C, M-B) are still supported.
+
+The fingerprint is now taken on the Reg M-D fixture teams
+(`tests/fixtures/regmd_teams.txt`: the four Reg M-C teams plus two built on
+the new content): `1df4276d0b313ef6`. On the old fixture and format it moved
+from `c826ee9bb327b2d8` to `5dc254122b0dbe9e`, through the Showdown changes
+below.
+
+### Added
+
+- **Reg M-D formats**: `gen9championsvgc2026regmd` (the new default),
+  `gen9championsvgc2026regmdbo3` (Showdown's Bo3, sheets forced open),
+  `gen9championsbssregmd` (singles), and the derived
+  `gen9championsvgc2026regmdots` (PKMN Arena's open sheets). All are
+  bundled in the wheel. `ninjask.DEFAULT_FORMAT` names the default.
+- **Commander and Order Up**, with the Champions changes: a Tatsugiri beside
+  a Dondozo goes inside it (`commanding`, `commanded`), cancels its actions
+  and gives the Dondozo +2 in every stat; it passes every turn (auto-passed
+  in choices, `commanding` in the request), every move misses it (Perish
+  Song and Teatime too, unless No Guard or Lock-On), and Champions' targeting
+  leaves it out (`getTarget`, `getRandomTarget`, spread and smart targets,
+  Pressure). Both are trapped (past Shed Shell) and can't be dragged out
+  (Roar fails, Red Card does nothing); Eject Button skips them; a commanded
+  Dondozo can't switch itself out (U-turn, Parting Shot, Chilly Reception,
+  Baton Pass, Shed Tail). Order Up boosts by the Tatsugiri's form while it
+  is on the field.
+- **Items**: Choice Band, Choice Specs, Assault Vest, Flame Orb, Toxic Orb
+  (and Fling with the orbs), Weakness Policy, Adrenaline Orb, Mirror Herb.
+- **Moves**: Conversion, Conversion 2, Crush Grip, Doodle, Magma Storm,
+  Thunder Cage (Dragon Energy, Luster Purge and Mist Ball needed nothing new).
+- **Abilities**: Color Change, Costar, Download, Dragon's Maw, Slow Start,
+  Special Order (Mega Tatsugiri), Toxic Boost, Transistor, and Battle Bond's
+  boost (Greninja-Bond, shown as Greninja in its details as Showdown does).
+- **A Reg M-D team pool**, `pools/vgcpastes-regmd.txt`: the 171 teams of the
+  VGCPastes Repository's "Champions M-D" tab, all legal and fully supported.
+  `scripts/build_vgcpastes_pool.py --reg regmd|regmc` builds either pool.
+
+### Changed
+
+- Every default moves from Reg M-C to Reg M-D: the scripts
+  (`check_reference.py`, `check_tracker.py`, `verify_engine.py`,
+  `report_support.py`, `report_coverage.py`, `build_vgcpastes_pool.py`),
+  `FIXTURE_POOL` (`regmd_teams.txt`), CI and the release smoke test.
+- Test teams (`generic_test_team`, `supported_test_team`) draw their species
+  from the format played, not from Reg M-C.
+- The Showdown pin moves to `20923d4`, and with it: `checkFainted` skips
+  sides that can't switch; `runPursuitActivation`'s Update event; Ghosts are
+  immune to trapping through `runTrappingImmunity`; No Retreat's `trapped`
+  volatile; Champions Last Resort, Flash Fire and Stalwart; Struggle's recoil
+  on zero damage; Destiny Bond on a fainted user; Illusion cleared on
+  switch-out. Reg M-B (`championsregmb`) keeps its older behaviour.
+
+### Fixed
+
+- A Zoroark disguised as a Greninja-Bond showed "Greninja-Bond" in its
+  switch line; Showdown shows a disguise as it shows the Pokémon itself
+  ("Greninja"), and so does Illusion's `replace` line now.
+- The reference harness opened the sheets a second time in a Showdown format
+  that forces them itself (the Bo3 formats).
+
+### Verified
+
+On Reg M-D: 1,000 of 1,000 games of the VGCPastes M-D pool, 600 synthetic
+games each for the VGC, Bo3 and BSS formats, 900 games focused on Commander,
+Order Up and Mega Tatsugiri; chaos, choice, pair and tracker campaigns; and
+regression runs on Reg M-C, M-B and BSS M-C.
+
 ## 0.4.1 (2026-11-17)
 
 Fixes from a new round of fuzzing: choice handling, which no earlier check

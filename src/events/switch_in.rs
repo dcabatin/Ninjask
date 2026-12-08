@@ -33,8 +33,10 @@ impl Battle {
             AbilityKind::Klutz => Some(1),
             AbilityKind::Mimicry => Some(-1),
             AbilityKind::SupremeOverlord => Some(0),
-            AbilityKind::SlowStart | AbilityKind::Download => Some(0),
+            AbilityKind::SlowStart | AbilityKind::Download | AbilityKind::SpecialOrder => Some(0),
             AbilityKind::Costar => Some(-2),
+            // Commander's onStart never runs as a switch-in handler of its
+            // own: its `onAnySwitchIn` (priority -2) stands for it.
             _ => None,
         }
     }
@@ -160,6 +162,12 @@ impl Battle {
                     if let Some(&ally) = self.allies_of(r).first() {
                         self.copy_boosts(r, ally, "ability: Costar");
                     }
+                }
+                AbilityKind::Commander => self.commander_update(r),
+                AbilityKind::SpecialOrder => {
+                    let mut b = [0i8; 7];
+                    b[Boost::Spa as usize] = 1;
+                    self.boost(r, &b, Some(r), EffectRef::Ability(ability), false, false);
                 }
                 AbilityKind::SuperSweetSyrup => self.super_sweet_syrup(r),
                 AbilityKind::Mimicry => self.mimicry_terrain_change(r),

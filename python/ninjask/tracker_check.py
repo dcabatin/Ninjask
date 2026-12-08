@@ -31,7 +31,7 @@ from ninjask import focus_teams, verification_teams
 from ninjask.choices import joint_choices
 from ninjask.refsim import Battle, RefSim, seed_from_int
 
-FORMAT = os.environ.get("NINJASK_FORMAT", "gen9championsvgc2026regmc")
+FORMAT = os.environ.get("NINJASK_FORMAT", "gen9championsvgc2026regmd")
 GAME_TYPE = load_format(FORMAT).game_type
 
 

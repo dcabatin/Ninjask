@@ -32,7 +32,7 @@ impl Battle {
             return self.details(r.0, r.1);
         };
         let d = &self.sides[r.0].mons[i];
-        let mut out = self.dex.species(d.species).name.clone();
+        let mut out = self.shown_species_name(d.species).to_string();
         if m.level != 100 {
             out.push_str(&format!(", L{}", m.level));
         }
@@ -53,7 +53,7 @@ impl Battle {
         }
         let ident = self.ident(r);
         let m = self.mon(r);
-        let mut details = self.dex.species(m.species).name.clone();
+        let mut details = self.shown_species_name(m.species).to_string();
         if m.level != 100 {
             details.push_str(&format!(", L{}", m.level));
         }

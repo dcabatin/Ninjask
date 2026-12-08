@@ -711,7 +711,7 @@ impl Battle {
             }
             if mv.force_switch {
                 for &t in &damaged {
-                    self.force_switch_target(r, t);
+                    self.force_switch_target(r, t, false);
                 }
             }
             let user_hp = self.mon(r).hp;

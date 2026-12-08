@@ -492,6 +492,8 @@ impl Battle {
         v.stockpile = 0;
         v.stockpile_def = 0;
         v.stockpile_spd = 0;
+        v.commanding = false;
+        v.commanded = None;
     }
 
     /// `addVolatile('stockpile')`: a new one goes through the immunity check

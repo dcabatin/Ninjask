@@ -87,8 +87,8 @@ jobs:
       - name: Build Pokémon Showdown at the pinned commit
         run: ./scripts/setup_showdown.sh
 
-      - name: Export the Reg M-C format
-        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmc')"
+      - name: Export the Reg M-D format
+        run: .venv/bin/python -c "import ninjask; ninjask.load('gen9championsvgc2026regmd')"
 
       - name: Play the shard in both simulators and compare
         env:
@@ -98,7 +98,7 @@ jobs:
           SEED: ${{ needs.plan.outputs.seed }}
         run: |
           first=$(( SHARD * GAMES ))
-          if [ "$POOL" = synthetic ]; then teams=(--synthetic); else teams=(--pool pools/vgcpastes-regmc.txt); fi
+          if [ "$POOL" = synthetic ]; then teams=(--synthetic); else teams=(--pool pools/vgcpastes-regmd.txt); fi
           set +e
           .venv/bin/python scripts/check_reference.py "${teams[@]}" --games "$GAMES" --first "$first" --seed "$SEED" --workers "$(nproc)" --show 5 | tee out.txt
           code=${PIPESTATUS[0]}

@@ -206,7 +206,7 @@ function mref(p) {
 }
 
 /** Volatiles whose `effectState.source` (a Pokémon) the engine keeps. */
-const SOURCED = new Set(['attract', 'octolock', 'syrupbomb', 'lockon']);
+const SOURCED = new Set(['attract', 'octolock', 'syrupbomb', 'lockon', 'commanded']);
 
 /**
  * A Pokémon's volatiles: `prim` plus the references the engine restores.

@@ -45,7 +45,7 @@ class FormatSpec:
     @property
     def open_team_sheets(self) -> bool:
         """Battles in this format are played with both team sheets shown:
-        its rules force them open (`forceopenteamsheets`). The base Reg M-C
+        its rules force them open (`forceopenteamsheets`). The base Reg M-D
         format only offers open sheets (`openteamsheets`), which a battle
         accepts or declines case by case."""
         return any(r["rule"] == "forceopenteamsheets" for r in self.raw["format"]["rules"])

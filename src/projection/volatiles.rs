@@ -411,6 +411,15 @@ impl Battle {
             if v.trapped_unlinked {
                 out.insert("trapped".into(), json!({}));
             }
+            if v.commanding {
+                out.insert("commanding".into(), json!({}));
+            }
+            if let Some(s) = v.commanded {
+                out.insert(
+                    "commanded".into(),
+                    json!({"source": crate::projection::mref_id(s)}),
+                );
+            }
             if v.trapper != 0 {
                 let mut linked: Vec<String> = (0..16usize)
                     .filter(|b| v.trapper & (1 << b) != 0)
@@ -518,6 +527,8 @@ pub(crate) fn known_volatile(id: &str) -> bool {
             | "noretreat"
             | "octolock"
             | "powertrick"
+            | "commanding"
+            | "commanded"
     )
 }
 
@@ -574,6 +585,8 @@ pub(crate) fn import_volatiles(vol: &mut Volatiles, vols: &Value, dex: &Dex) {
             .get(0)
             .and_then(crate::projection::parse_mref);
         v.trapped_unlinked = vols.get("trapped").is_some() && v.trapped.is_none();
+        v.commanding = vols.get("commanding").is_some();
+        v.commanded = crate::projection::parse_mref(&vols["commanded"]["source"]);
         for t in vols["trapper"]["linked"]
             .as_array()
             .into_iter()

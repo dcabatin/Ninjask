@@ -11,7 +11,7 @@ pytestmark = pytest.mark.skipif(
     reason="Pokémon Showdown not built (scripts/setup_showdown.sh)",
 )
 
-FORMAT = "gen9championsvgc2026regmc"
+FORMAT = "gen9championsvgc2026regmd"
 TEAMS = FIXTURE_POOL.read_text().splitlines()
 
 
