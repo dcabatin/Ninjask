@@ -275,6 +275,8 @@ impl Battle {
                 let m = &mut side.mons[o];
                 m.vol = Volatiles::default();
                 m.boosts = [0; 7];
+                // clearVolatile drops the disguise too.
+                m.illusion = None;
                 m.types = types;
                 m.added_type = NO_TYPE;
                 m.times_attacked = 0;
@@ -640,7 +642,8 @@ impl Battle {
         else {
             return;
         };
-        if src.0 == r.0 || self.turn_state.future_move_kills.contains(&r) {
+        // `!source?.hp`: a source already at 0 HP takes nothing.
+        if src.0 == r.0 || self.turn_state.future_move_kills.contains(&r) || self.mon(src).hp == 0 {
             return;
         }
         let ri = self.ident(r);

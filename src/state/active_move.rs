@@ -43,6 +43,9 @@ pub struct ActiveMove {
     pub field_not_fail: bool,
     /// The move being used ignores redirection (`move.tracksTarget`).
     pub tracks_target: bool,
+    /// The move being used got `flags.bypasssub` from its user's Stalwart
+    /// (Champions; not Reg M-B).
+    pub stalwart_bypass_sub: bool,
     /// Axe Kick's confusion is being added: it lasts at least 3 turns.
     pub axe_kick: bool,
     /// The move in use got Parental Bond's second hit (`multihitType`).

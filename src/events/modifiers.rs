@@ -368,15 +368,18 @@ impl Battle {
             }
             _ => {}
         }
+        // The Flash Fire volatile's boost: Champions keeps it whatever the
+        // Pokémon's ability; Reg M-B needs the ability.
         if m.vol.flash_fire
             && type_name == "Fire"
-            && matches!(
-                self.ability_kind(src),
-                AbilityKind::Absorb {
-                    effect: AbsorbEffect::FlashFire,
-                    ..
-                }
-            )
+            && (!self.dex.format.regmb
+                || matches!(
+                    self.ability_kind(src),
+                    AbilityKind::Absorb {
+                        effect: AbsorbEffect::FlashFire,
+                        ..
+                    }
+                ))
         {
             chain = chain.then(3, 2);
         }

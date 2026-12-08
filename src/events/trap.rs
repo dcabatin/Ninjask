@@ -33,15 +33,14 @@ impl Battle {
             .map(|f| ModHandler::new(0, self.mon(f).speed, 7))
             .collect();
         // The Pokémon's own volatiles (subOrder 2): partial trapping,
-        // Ingrain, `trapped`, No Retreat and Octolock. Their keys are all
+        // Ingrain, `trapped` and Octolock. Their keys are all
         // equal, so their order doesn't change the sort's draws.
         let m = self.mon(r);
         let v = &m.vol;
         let own = [
             v.partial_trap > 0,
             v.ingrain,
-            v.trapped.is_some(),
-            v.no_retreat,
+            v.trapped.is_some() || v.trapped_unlinked,
             v.octolock.is_some(),
         ];
         let mut all: Small<ModHandler> = smallvec::smallvec![ModHandler::new(0, m.speed, 2); own.iter().filter(|&&on| on).count()];
@@ -53,31 +52,9 @@ impl Battle {
         if draw && all.len() > 1 {
             self.speed_sort_by(&mut all, compare_mod);
         }
-        let ty = self.types_of(r);
-        let immune = ty
-            .iter()
-            .any(|&t| self.dex.type_immune_to_effect(t, "trapped"));
-        // Each handler that calls tryTrap() runs runStatusImmunity('trapped'):
-        // unless the type is immune (a Ghost), an Immunity event whose sort
-        // draws when two of its handlers tie.
-        if draw && !immune {
-            let v = &self.mon(r).vol;
-            let calls = usize::from(
-                v.partial_trap > 0 && v.partial_trap_source.is_some_and(|s| self.source_active(s)),
-            ) + usize::from(v.ingrain)
-                + usize::from(v.trapped.is_some())
-                + usize::from(v.no_retreat)
-                + usize::from(v.octolock.is_some_and(|s| self.mon(s).is_active))
-                + usize::from(self.field.fairy_lock > 0)
-                + if self.has_ability(r, AbilityKind::ShadowTag) {
-                    0
-                } else {
-                    tags.len()
-                };
-            for _ in 0..calls {
-                self.event_sort(crate::dex::events::Event::Immunity, r, None, &[]);
-            }
-        }
+        // `runTrappingImmunity`: a Ghost can't be trapped. tryTrap() runs no
+        // Immunity event.
+        let immune = !self.run_trapping_immunity(r);
         let own_tag = self.has_ability(r, AbilityKind::ShadowTag);
         if !tags.is_empty() && !own_tag && !immune {
             self.mon_mut(r).trapped = Trapped::Hidden;
@@ -88,7 +65,7 @@ impl Battle {
             && v.partial_trap_source.is_some_and(|s| self.source_active(s)))
             || v.ingrain
             || v.trapped.is_some()
-            || v.no_retreat
+            || v.trapped_unlinked
             || v.octolock.is_some_and(|s| self.mon(s).is_active)
             || self.field.fairy_lock > 0;
         if !immune && traps {
@@ -142,21 +119,31 @@ impl Battle {
         }
     }
 
+    /// Showdown `runTrappingImmunity`: false for a Ghost (Gen 6+).
+    pub(crate) fn run_trapping_immunity(&self, r: MonRef) -> bool {
+        !self
+            .dex
+            .type_id("Ghost")
+            .is_some_and(|g| self.has_type_of(r, g))
+    }
+
+    /// Whether `r` has a `trapped` volatile (linked to a trapper or not).
+    pub(crate) fn has_trapped_volatile(&self, r: MonRef) -> bool {
+        let v = &self.mon(r).vol;
+        v.trapped.is_some() || v.trapped_unlinked
+    }
+
     /// `addVolatile('trapped', source, move, 'trapper')`: fails for a
-    /// fainted target or source, one already trapped and a Ghost (`trapped`
-    /// immunity, silently). Then TryAddVolatile, the start, and the source's
-    /// linked `trapper` (with its own TryAddVolatile when it is new).
+    /// fainted target or source and one already trapped. Then the status
+    /// immunity (an Immunity event; the type chart no longer makes a Ghost
+    /// immune, so the callers check `runTrappingImmunity` first),
+    /// TryAddVolatile, the start, and the source's linked `trapper` (with
+    /// its own TryAddVolatile when it is new).
     pub(crate) fn add_trapped(&mut self, t: MonRef, src: MonRef) -> bool {
-        if self.mon(t).hp == 0 || self.mon(src).hp == 0 || self.mon(t).vol.trapped.is_some() {
+        if self.mon(t).hp == 0 || self.mon(src).hp == 0 || self.has_trapped_volatile(t) {
             return false;
         }
-        if self
-            .types_of(t)
-            .iter()
-            .any(|&x| self.dex.type_immune_to_effect(x, "trapped"))
-        {
-            return false;
-        }
+        self.event_sort(crate::dex::events::Event::Immunity, t, None, &[]);
         self.try_add_volatile_sort(t);
         self.mon_mut(t).vol.trapped = Some(src);
         let ti = self.ident(t);
@@ -165,6 +152,20 @@ impl Battle {
             self.try_add_volatile_sort(src);
         }
         self.mon_mut(src).vol.trapper |= Self::trap_bit(t);
+        true
+    }
+
+    /// `addVolatile('trapped')` with no source (Champions No Retreat): no
+    /// trapper is linked. False when the Pokémon is already trapped.
+    pub(crate) fn add_trapped_unlinked(&mut self, t: MonRef) -> bool {
+        if self.mon(t).hp == 0 || self.has_trapped_volatile(t) {
+            return false;
+        }
+        self.event_sort(crate::dex::events::Event::Immunity, t, None, &[]);
+        self.try_add_volatile_sort(t);
+        self.mon_mut(t).vol.trapped_unlinked = true;
+        let ti = self.ident(t);
+        log_line!(self, "|-activate|{ti}|trapped");
         true
     }
 
@@ -192,6 +193,7 @@ impl Battle {
         }
         let v = &mut self.mon_mut(r).vol;
         v.trapped = None;
+        v.trapped_unlinked = false;
         v.trapper = 0;
     }
 

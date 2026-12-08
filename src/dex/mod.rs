@@ -237,6 +237,9 @@ pub struct FormatInfo {
     pub level: Option<u8>,
     pub stat_point_limit: Option<u16>,
     pub champions: bool,
+    /// The `championsregmb` mod (Reg M-B kept as it was): Flash Fire's
+    /// boost ends with the ability, Stalwart doesn't bypass Substitute.
+    pub regmb: bool,
 }
 
 /// FxHash (as in rustc) for the dex's lookups by id, which run during
@@ -384,6 +387,7 @@ impl Dex {
             level: f["adjustLevel"].as_u64().map(|n| n as u8),
             stat_point_limit: f["evLimit"].as_u64().map(|n| n as u16),
             champions: s(f, "mod").starts_with("champions"),
+            regmb: s(f, "mod") == "championsregmb",
         };
 
         // Types: every key of the type chart is a type; inner keys that are

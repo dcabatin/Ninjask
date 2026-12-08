@@ -192,12 +192,16 @@ impl Battle {
                 log_line!(self, "|-singleturn|{ti}|move: Electrify");
                 Some(true)
             }
+            // Champions' onStart: `trapped` (no trapper), and the message
+            // only if that was added; the volatile stays either way.
             "noretreat" => {
                 if self.mon(t).vol.no_retreat {
                     return Some(false);
                 }
                 self.mon_mut(t).vol.no_retreat = true;
-                log_line!(self, "|-start|{ti}|move: No Retreat");
+                if self.add_trapped_unlinked(t) {
+                    log_line!(self, "|-start|{ti}|move: No Retreat");
+                }
                 Some(true)
             }
             // onStart swaps the stored Attack and Defense; onRestart removes
@@ -782,13 +786,6 @@ impl Battle {
         }
     }
 
-    /// No Retreat's onTry deletes the move's `volatileStatus` for a
-    /// Pokémon that is already `trapped`.
-    pub(crate) fn skip_volatile_status(&self, src: MonRef, mv: &Move) -> bool {
-        self.dex.move_kind[mv.idx as usize] == MoveKind::NoRetreat
-            && self.mon(src).vol.trapped.is_some()
-    }
-
     /// A move's `self.volatileStatus` from this module: `lockedmove`
     /// (restarted, or started for two or three turns).
     pub(crate) fn add_locked_move_volatile(&mut self, r: MonRef, v: &str) {
@@ -841,7 +838,7 @@ impl Battle {
         if self.dex.move_kind[m as usize] != MoveKind::SpiritShackle {
             return false;
         }
-        if self.mon(src).is_active {
+        if self.mon(src).is_active && self.run_trapping_immunity(t) {
             self.add_trapped(t, src);
         }
         true

@@ -163,6 +163,8 @@ pub struct Volatiles {
     /// `trapped` (Block, Mean Look, Spirit Shackle, Jaw Lock): linked to
     /// this Pokémon's `trapper` volatile.
     pub trapped: Option<(usize, usize)>,
+    /// A `trapped` with no trapper (Champions No Retreat adds it to itself).
+    pub trapped_unlinked: bool,
     /// `trapper`: the Pokémon this one keeps trapped, a bit per
     /// `(side, position)` (`side * 8 + position`); none when 0.
     pub trapper: u16,
@@ -176,7 +178,7 @@ pub struct Volatiles {
     /// on to while that one stays on the field.
     pub lock_on_duration: u8,
     pub lock_on: Option<(usize, usize)>,
-    /// No Retreat: the Pokémon is trapped.
+    /// No Retreat (its `trapped` is `trapped_unlinked`).
     pub no_retreat: bool,
     /// Octolock: the Pokémon that holds this one (`effectState.source`).
     pub octolock: Option<(usize, usize)>,

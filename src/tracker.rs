@@ -2038,8 +2038,9 @@ impl Tracker {
     /// Whether the active Pokémon `k` of side `s` can't switch out, as far as
     /// the log and the player's own team show, and whether it could escape
     /// with a Shed Shell: its item is unknown and may be one, or is one.
-    /// Trapping volatiles (`trapped`, partial trapping while its user is on
-    /// the field, Octolock likewise, Ingrain, No Retreat), Fairy Lock, and a
+    /// Trapping volatiles (`trapped`, which No Retreat also adds, partial
+    /// trapping while its user is on the field, Octolock likewise, Ingrain),
+    /// Fairy Lock, and a
     /// foe's known Shadow Tag trap it, unless it is a Ghost (by its known
     /// types) or, for Shadow Tag, has that ability itself.
     pub fn trap_state(&self, s: usize, k: usize) -> (bool, bool) {
@@ -2066,7 +2067,7 @@ impl Tracker {
             .into_iter()
             .flatten()
             .chain(m.added_type)
-            .any(|t| dex.type_immune_to_effect(t, "trapped"));
+            .any(|t| Some(t) == dex.type_id("Ghost"));
         if ghost {
             return (false, shed);
         }
@@ -2079,7 +2080,6 @@ impl Tracker {
         };
         let mut trapped = held("trapped")
             || held("ingrain")
-            || held("noretreat")
             || (held("partiallytrapped") && source_ok("partiallytrapped"))
             || (held("octolock") && source_ok("octolock"))
             || self.field.fairy_lock.is_some();
@@ -2298,7 +2298,8 @@ impl Tracker {
                 m.remove_volatile("magnetrise");
             }
         }
-        // Mean Look, Block, Spirit Shackle and Jaw Lock: "-activate|X|trapped".
+        // Mean Look, Block, Spirit Shackle, Jaw Lock and No Retreat:
+        // "-activate|X|trapped".
         // The trapper is the move's user, or for Jaw Lock's own trap the
         // target; the trap ends silently when it leaves the field.
         if l.kind == "-activate" && effect == "trapped" {

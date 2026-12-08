@@ -380,6 +380,7 @@ impl Battle {
         t != src
             && self.mon(t).vol.substitute_halves > 0
             && !mv.has(MoveFlag::BypassSub)
+            && !(self.active_move.stalwart_bypass_sub && self.active_move.cur_user == Some(src))
             && !self.infiltrates(src)
             && !self.ally_puff_on_try_hit(src, &[t], self.dex.move_kind[mv.idx as usize])
     }
@@ -434,11 +435,7 @@ impl Battle {
             }
             did = did.max(Did::Done);
         }
-        if let Some(v) = mv
-            .volatile_status
-            .as_ref()
-            .filter(|_| !self.skip_volatile_status(src, mv))
-        {
+        if let Some(v) = mv.volatile_status.as_ref() {
             let added = match self.add_move_volatile_from_user(t, src, mv, v) {
                 Some(added) => added,
                 None => match self.add_move_volatile_with_source(t, src, v) {
@@ -808,7 +805,12 @@ impl Battle {
             let first = self.ident(targets[0]);
             log_line!(self, "|-hitcount|{first}|{hit_count}");
         }
-        if total_damage > 0 {
+        // Struggle's recoil also follows a hit that did no damage (Disguise).
+        let struggle_zero = kind == MoveKind::Struggle
+            && last_dealt
+                .iter()
+                .any(|&(t, d)| d == 0 && last_damaged.contains(&t));
+        if total_damage > 0 || struggle_zero {
             self.recoil(r, mv, kind, total_damage);
         }
         if hit_count > 0 && mv.ohko.is_some() && self.mon(targets[0]).hp == 0 {

@@ -176,15 +176,15 @@ impl Battle {
     }
 
     /// An ability's `onEnd` when it is replaced (Mega Evolution, Skill Swap,
-    /// Transform) or switched out: Flash Fire and Unburden drop their
-    /// volatiles, Air Lock and Cloud Nine stop suppressing the weather.
+    /// Transform) or switched out: Flash Fire (Reg M-B; Champions keeps the
+    /// boost) and Unburden drop their volatiles, Air Lock and Cloud Nine stop suppressing the weather.
     pub(crate) fn ability_on_end(&mut self, r: MonRef) {
         // singleEvent('End'): Mold Breaker doesn't suppress it.
         match self.raw_ability_kind(r) {
             AbilityKind::Absorb {
                 effect: AbsorbEffect::FlashFire,
                 ..
-            } if self.mon(r).vol.flash_fire => {
+            } if self.mon(r).vol.flash_fire && self.dex.format.regmb => {
                 self.mon_mut(r).vol.flash_fire = false;
                 let ident = self.ident(r);
                 log_line!(self, "|-end|{ident}|ability: Flash Fire|[silent]");

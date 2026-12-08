@@ -407,6 +407,10 @@ impl Battle {
                     json!({"linkedStatus": "trapper", "linked": [crate::projection::mref_id(t)]}),
                 );
             }
+            // No Retreat's own `trapped`: no trapper.
+            if v.trapped_unlinked {
+                out.insert("trapped".into(), json!({}));
+            }
             if v.trapper != 0 {
                 let mut linked: Vec<String> = (0..16usize)
                     .filter(|b| v.trapper & (1 << b) != 0)
@@ -569,6 +573,7 @@ pub(crate) fn import_volatiles(vol: &mut Volatiles, vols: &Value, dex: &Dex) {
         v.trapped = vols["trapped"]["linked"]
             .get(0)
             .and_then(crate::projection::parse_mref);
+        v.trapped_unlinked = vols.get("trapped").is_some() && v.trapped.is_none();
         for t in vols["trapper"]["linked"]
             .as_array()
             .into_iter()

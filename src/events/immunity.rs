@@ -36,6 +36,7 @@ impl Battle {
                 | MoveKind::WorrySeed
                 | MoveKind::Attract
                 | MoveKind::Octolock
+                | MoveKind::Trap
                 | MoveKind::Trick
                 | MoveKind::Endeavor
         )
@@ -44,7 +45,7 @@ impl Battle {
     /// The move's own `onTryImmunity` on target `t` of user `src`: true when
     /// the target is immune (`-immune`). Leech Seed on Grass types, Worry
     /// Seed on Truant or Insomnia, Attract on the same gender or none,
-    /// Trick on Sticky Hold, Octolock on Ghost types, Endeavor on a target
+    /// Trick on Sticky Hold, Octolock, Block, Mean Look and Spider Web on Ghost types, Endeavor on a target
     /// with no more HP than the user.
     pub(crate) fn run_try_immunity(&self, t: MonRef, src: MonRef, mv: &Move) -> bool {
         match self.dex.move_kind[mv.idx as usize] {
@@ -66,11 +67,9 @@ impl Battle {
                     && !self.transform_ignores_ability(t)
                     && !self.ignoring_ability(t)
             }
-            // `getImmunity('trapped', target)`: Ghost types.
-            MoveKind::Octolock => self
-                .types_of(t)
-                .iter()
-                .any(|&x| self.dex.type_immune_to_effect(x, "trapped")),
+            // `runTrappingImmunity`: Ghost types (Octolock, and Block, Mean
+            // Look and Spider Web).
+            MoveKind::Octolock | MoveKind::Trap => !self.run_trapping_immunity(t),
             MoveKind::Endeavor => self.mon(src).hp >= self.mon(t).hp,
             _ => false,
         }

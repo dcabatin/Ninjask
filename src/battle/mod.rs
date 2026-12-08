@@ -936,16 +936,21 @@ impl Battle {
                     flags = [false; 2];
                 }
             } else if need {
-                // BeforeSwitchOut runs now for a Pokémon leaving on its own
-                // (U-turn, Eject Button...), and not again when it switches.
-                // No supported effect handles it.
+                // runPursuitActivation, now for a Pokémon leaving on its own
+                // (U-turn, Eject Button...), and not again when it switches:
+                // BeforeSwitchOut (no supported effect handles it), then
+                // eachEvent('Update'), unless Baton Pass or Shed Tail already
+                // set `skipPursuit`.
                 for slot in 0..self.sides[s].n_active {
                     if let Some(r) = self.active(s, slot) {
                         // Not for Revival Blessing's fake switch.
                         let revival = self.sides[s].revival[slot];
-                        let m = self.mon_mut(r);
+                        let m = self.mon(r);
                         if m.hp > 0 && m.switch_flag && !revival {
-                            m.skip_before_switch_out = true;
+                            if !m.skip_before_switch_out {
+                                self.run_update();
+                            }
+                            self.mon_mut(r).skip_before_switch_out = true;
                         }
                     }
                 }
@@ -989,6 +994,11 @@ impl Battle {
     /// Showdown `checkFainted`: fainted actives must be replaced.
     fn check_fainted(&mut self) {
         for s in 0..2 {
+            // A side with no one to send in keeps its fainted Pokémon's
+            // status (and asks for no switch).
+            if !self.can_switch(s) {
+                continue;
+            }
             for slot in 0..self.sides[s].n_active {
                 if let Some(r) = self.active(s, slot) {
                     if self.mon(r).fainted {

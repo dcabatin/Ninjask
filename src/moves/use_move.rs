@@ -143,16 +143,20 @@ impl Battle {
     }
 
     /// The move's own `DisableMove` conditions: `cantusetwice` (Gigaton
-    /// Hammer, Blood Moon) right after itself, and Fake Out or First
-    /// Impression after the Pokémon's first action.
+    /// Hammer, Blood Moon) right after itself, Fake Out or First
+    /// Impression after the Pokémon's first action, and (Champions) Last
+    /// Resort while it couldn't succeed: fewer than two moves, or another
+    /// one not used since the Pokémon came in.
     #[inline(always)]
     fn move_disabled_by_itself(&self, m: &Mon, ms: &MoveSlot) -> bool {
         (m.last_move == Some(ms.id) && self.dex.mv(ms.id).has(MoveFlag::CantUseTwice))
-            || (m.active_move_actions > 0
-                && matches!(
-                    self.dex.move_kind[ms.id as usize],
-                    MoveKind::FakeOut | MoveKind::FirstImpression
-                ))
+            || match self.dex.move_kind[ms.id as usize] {
+                MoveKind::FakeOut | MoveKind::FirstImpression => m.active_move_actions > 0,
+                MoveKind::LastResort => {
+                    m.moves.len() < 2 || m.moves.iter().any(|x| !x.used && x.id != ms.id)
+                }
+                _ => false,
+            }
     }
 
     /// Showdown `runMove`: before-move checks, PP, then `useMove`. `slot` is
@@ -810,6 +814,9 @@ impl Battle {
         // 'scripted'` (Counter and Mirror Coat still go where they're sent).
         self.active_move.tracks_target = kind == MoveKind::SnipeShot
             || (self.stalwart_on_modify_move(r) && mv.target != Target::Scripted);
+        // Champions' Stalwart also gives the move `bypasssub`.
+        self.active_move.stalwart_bypass_sub =
+            self.stalwart_on_modify_move(r) && !self.dex.format.regmb;
         let future = kind == MoveKind::FutureSight;
         let (targets, retarget) = self.get_move_targets(r, target_type, target, move_type, future);
         if let Some(t) = retarget {
