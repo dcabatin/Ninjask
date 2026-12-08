@@ -65,6 +65,11 @@ below.
 - A Zoroark disguised as a Greninja-Bond showed "Greninja-Bond" in its
   switch line; Showdown shows a disguise as it shows the Pokémon itself
   ("Greninja"), and so does Illusion's `replace` line now.
+- Showdown's input log no longer replays a locked move chosen as `move 1`:
+  since Showdown e5d26285 it records the move by name (`move phantomforce`),
+  which Showdown then refuses ("needs a target"). The reference server now
+  writes each choice into the log as it was sent, so `replay` reproduces
+  every game again.
 - The reference harness opened the sheets a second time in a Showdown format
   that forces them itself (the Bo3 formats).
 

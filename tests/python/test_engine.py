@@ -519,7 +519,7 @@ def test_verification_pool_paths(tmp_path, monkeypatch):
     from ninjask import FIXTURE_POOL, default_pool, verification_teams
 
     fixture = verification_teams(FIXTURE_POOL)
-    assert len(fixture) == 4
+    assert len(fixture) == 6
     (tmp_path / "supported-a.txt").write_text("\n".join(fixture[:3]) + "\n")
     (tmp_path / "supported-b.txt").write_text("\n".join(fixture[2:]) + "\n")
     (tmp_path / "other.txt").write_text("not a team\n")

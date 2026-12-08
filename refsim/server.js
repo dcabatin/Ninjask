@@ -76,8 +76,25 @@ function newRecord(battle) {
 		logs: { p1: [], p2: [], spectator: [], omniscient: [] },
 		requests: { p1: null, p2: null },
 		errors: { p1: null, p2: null },
+		// Each side's last accepted choice, as sent.
+		sent: { p1: null, p2: null },
 		ended: false,
 	};
+}
+
+/**
+ * The input log records each side's choice as `getChoice()` renders it,
+ * which since Showdown e5d26285 names a locked move by id (`move
+ * phantomforce`, for a choice sent as `move 1`): a line that Showdown
+ * itself then refuses (it "needs a target"). Put the choices as they were
+ * sent in the lines written since `from`, so the log replays exactly.
+ */
+function recordSentChoices(rec, from) {
+	const log = rec.battle.inputLog;
+	for (let i = from; i < log.length; i++) {
+		const m = /^>(p[12]) /.exec(log[i]);
+		if (m && rec.sent[m[1]] !== null) log[i] = `>${m[1]} ${rec.sent[m[1]]}`;
+	}
 }
 
 function makeSend(rec) {
@@ -506,7 +523,10 @@ function handle(msg) {
 		return startBattle(msg);
 	case 'choose': {
 		const rec = getRecord(msg.id);
+		const from = rec.battle.inputLog.length;
 		const ok = rec.battle.choose(msg.side, msg.choice);
+		if (ok) rec.sent[msg.side] = msg.choice;
+		recordSentChoices(rec, from);
 		rec.battle.sendUpdates();
 		const out = observation(rec, msg.omniscient);
 		out.accepted = ok;

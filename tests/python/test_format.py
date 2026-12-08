@@ -36,12 +36,24 @@ def test_type_chart(spec):
 
 
 def test_regulation_diff_matches_published_additions():
-    mb, mc = load("gen9championsvgc2026regmb"), load(FORMAT)
+    mb, mc = load("gen9championsvgc2026regmb"), load("gen9championsvgc2026regmc")
     added = mc.team_legal_species - mb.team_legal_species
     new_megas = {s for s, d in mc.species.items() if d["isMega"]} - {s for s, d in mb.species.items() if d["isMega"]}
     # Victory Road: 29 Pokémon additions and 6 new Mega Evolutions in Reg M-C.
     assert len(added) == 29 and len(new_megas) == 6
     assert not (mb.team_legal_species - mc.team_legal_species)
+
+
+def test_reg_md_adds_to_reg_mc():
+    """Reg M-D keeps all of Reg M-C and adds 26 Pokémon (three Tatsugiri
+    forms among them) and 6 Mega Evolutions (Heatran, Latias, Latios and
+    the three Tatsugiri), as the pinned Showdown defines it."""
+    mc, md = load("gen9championsvgc2026regmc"), load(FORMAT)
+    added = md.team_legal_species - mc.team_legal_species
+    new_megas = {s for s, d in md.species.items() if d["isMega"]} - {s for s, d in mc.species.items() if d["isMega"]}
+    assert len(added) == 26 and {"tatsugiri", "dondozo", "heatran", "latias", "latios"} <= added
+    assert new_megas == {"heatranmega", "latiasmega", "latiosmega", "tatsugiricurlymega", "tatsugiridroopymega", "tatsugiristretchymega"}
+    assert not (mc.team_legal_species - md.team_legal_species)
 
 
 def test_stat_formula_matches_showdown(spec):
