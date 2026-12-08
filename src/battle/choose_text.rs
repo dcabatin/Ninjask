@@ -803,9 +803,10 @@ impl Reader<'_> {
         let idx = chosen.and_then(|k| req[k].1).expect("a move of its own");
         if event == Event::Dynamax {
             // `maxMoveDisabled`: out of PP, or a status move (Max Guard) under
-            // Taunt (Assault Vest isn't an item of this format).
+            // Taunt or Assault Vest.
             let status = b.dex.mv(m.moves[idx].id).category == Category::Status;
-            if m.moves[idx].pp == 0 || (status && m.vol.taunt > 0) {
+            let vest = b.item_kind(r) == Some(crate::kinds::ItemKind::AssaultVest);
+            if m.moves[idx].pp == 0 || (status && (m.vol.taunt > 0 || vest)) {
                 let max_name = if status {
                     "Max Guard".to_string()
                 } else {

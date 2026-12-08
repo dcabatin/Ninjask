@@ -60,6 +60,7 @@ impl Battle {
     pub(crate) fn consume_item(&mut self, r: MonRef, berry: bool) {
         let m = self.mon_mut(r);
         m.last_item = m.item.take();
+        m.mirror_herb = None;
         m.used_item_this_turn = true;
         if berry {
             m.ate_berry = true;
@@ -98,6 +99,25 @@ impl Battle {
                 b[stat as usize] = 1;
                 let item = self.mon(r).item.unwrap();
                 self.boost(r, &b, Some(r), EffectRef::Item(item), false, false);
+            }
+            // `item.boosts`, from the holder (the event's target).
+            ItemKind::WeaknessPolicy | ItemKind::AdrenalineOrb => {
+                let mut b = [0i8; 7];
+                if kind == ItemKind::WeaknessPolicy {
+                    b[Boost::Atk as usize] = 2;
+                    b[Boost::Spa as usize] = 2;
+                } else {
+                    b[Boost::Spe as usize] = 1;
+                }
+                let item = self.mon(r).item.unwrap();
+                self.boost(r, &b, Some(r), EffectRef::Item(item), false, false);
+            }
+            // Mirror Herb's onUse: the boosts it copied.
+            ItemKind::MirrorHerb => {
+                if let Some(mb) = self.mon_mut(r).mirror_herb.take() {
+                    let item = self.mon(r).item.unwrap();
+                    self.boost_listed(r, &mb, None, EffectRef::Item(item), false, false);
+                }
             }
             ItemKind::WhiteHerb => {
                 for b in self.mon_mut(r).boosts.iter_mut() {
@@ -195,7 +215,7 @@ impl Battle {
         }
     }
 
-    /// `AfterMega`: White Herb's and Opportunist's `onAnyAfterMega` on every
+    /// `AfterMega`: White Herb's, Mirror Herb's and Opportunist's `onAnyAfterMega` on every
     /// active holder, fastest first (an ability before an item).
     pub(crate) fn white_herbs_any(&mut self) {
         use crate::abilities::{compare_mod, ModHandler};
@@ -205,7 +225,10 @@ impl Battle {
                 hs.push((r, false, ModHandler::new(0, self.mon(r).speed, 7)));
             }
             // An ignored White Herb still sorts (checked when run).
-            if self.held_item_kind(r) == Some(ItemKind::WhiteHerb) {
+            if matches!(
+                self.held_item_kind(r),
+                Some(ItemKind::WhiteHerb | ItemKind::MirrorHerb)
+            ) {
                 hs.push((r, true, ModHandler::new(0, self.mon(r).speed, 8)));
             }
         }
@@ -216,6 +239,7 @@ impl Battle {
         for &(r, item, _) in hs.iter() {
             if item {
                 self.white_herb_check(r);
+                self.mirror_herb_release(r);
             } else {
                 self.opportunist_release(r);
             }
@@ -291,9 +315,12 @@ impl Battle {
         }
     }
 
-    /// `ModifyAtk` / `ModifySpA` item handlers (Light Ball).
-    pub(crate) fn item_attack_mod(&self, src: MonRef) -> Option<(u32, u32)> {
+    /// `ModifyAtk` / `ModifySpA` item handlers: Light Ball, Choice Band
+    /// (Attack), Choice Specs (Special Attack).
+    pub(crate) fn item_attack_mod(&self, src: MonRef, physical: bool) -> Option<(u32, u32)> {
         match self.item_kind(src)? {
+            ItemKind::ChoiceBand if physical => Some((3, 2)),
+            ItemKind::ChoiceSpecs if !physical => Some((3, 2)),
             ItemKind::LightBall
                 if self.dex.species(self.mon(src).base_species).base_species == "Pikachu" =>
             {

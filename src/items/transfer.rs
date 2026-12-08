@@ -22,7 +22,9 @@ impl Battle {
             return;
         }
         self.mon_mut(h).item = None;
+        self.mon_mut(h).mirror_herb = None;
         self.mon_mut(r).item = Some(item);
+        self.mon_mut(r).mirror_herb = None;
         self.item_on_start(r);
         let (hi, ri) = (self.ident(h), self.ident(r));
         let name = self.dex.item(item).name.clone();

@@ -368,6 +368,7 @@ impl Battle {
         log_line!(self, "|-activate|{si}|move: Trick|[of] {ti}");
         for (who, gets, lost) in [(t, mine, yours), (src, yours, mine)] {
             self.mon_mut(who).item = gets;
+            self.mon_mut(who).mirror_herb = None;
             let wi = self.ident(who);
             match gets {
                 Some(i) => {
@@ -619,6 +620,7 @@ impl Battle {
                         self.after_use_item(t);
                         if self.item_removable(t) {
                             self.mon_mut(t).item = None;
+                            self.mon_mut(t).mirror_herb = None;
                             let name = self.dex.item(item).name.clone();
                             log_line!(
                                 self,
@@ -748,6 +750,9 @@ impl Battle {
                 | MoveKind::Growth
                 | MoveKind::Endure
                 | MoveKind::MagicPowder
+                | MoveKind::Conversion
+                | MoveKind::Conversion2
+                | MoveKind::Doodle
                 | MoveKind::Memento
                 | MoveKind::AllySwitch
                 | MoveKind::BatonPass
@@ -920,6 +925,84 @@ impl Battle {
                     log_line!(self, "|-singleturn|{ti}|move: Endure");
                 }
                 self.add_stall(t);
+                true
+            }
+            // onHit: the type of the first move slot's move, unless the
+            // user has it already.
+            MoveKind::Conversion => {
+                let Some(first) = self.mon(t).moves.first().map(|ms| ms.id) else {
+                    self.fail_move(r);
+                    return false;
+                };
+                let ty = self.dex.mv(first).type_;
+                if self.has_type_of(t, ty) {
+                    self.fail_move(r);
+                    return false;
+                }
+                self.set_type(t, [ty, NO_TYPE]);
+                let ti = self.ident(t);
+                let name = self.dex.type_names[ty as usize].clone();
+                log_line!(self, "|-start|{ti}|typechange|{name}");
+                true
+            }
+            // onHit: a random type, not the user's, that resists or is
+            // immune to the type of the target's last move.
+            MoveKind::Conversion2 => {
+                let Some(attack) = self.mon(t).last_move_used_type else {
+                    self.fail_move(r);
+                    return false;
+                };
+                let n = self.dex.type_names.len() as TypeId;
+                let possible: Vec<TypeId> = (0..n)
+                    .filter(|&ty| self.dex.type_names[ty as usize] != "???")
+                    .filter(|&ty| !self.has_type_of(r, ty))
+                    .filter(|&ty| {
+                        self.dex.effectiveness_exp(attack, ty) < 0 || self.dex.is_immune(attack, ty)
+                    })
+                    .collect();
+                if possible.is_empty() {
+                    self.fail_move(r);
+                    return false;
+                }
+                let ty = self.rng.sample(&possible);
+                self.set_type(r, [ty, NO_TYPE]);
+                let ri = self.ident(r);
+                let name = self.dex.type_names[ty as usize].clone();
+                log_line!(self, "|-start|{ri}|typechange|{name}");
+                true
+            }
+            // onHit: the user and each ally with HP (slot order) take the
+            // target's ability, unless it has it already or can't lose its
+            // own; with none changed, a failure that doesn't fail the move.
+            MoveKind::Doodle => {
+                let ability = self.mon(t).ability;
+                let mut success = false;
+                if !self
+                    .dex
+                    .ability(ability)
+                    .flags
+                    .iter()
+                    .any(|f| f == "failroleplay")
+                {
+                    let side = r.0;
+                    let mates: Vec<MonRef> = (0..self.sides[side].n_active)
+                        .filter_map(|slot| self.active(side, slot))
+                        .filter(|&x| self.mon(x).hp > 0)
+                        .collect();
+                    for p in mates {
+                        let own = self.mon(p).ability;
+                        if own == ability || self.dex.ability(own).cant_suppress {
+                            continue;
+                        }
+                        if self.set_ability_from(p, ability, None, &format!("move: {}", mv.name)) {
+                            success = true;
+                        }
+                    }
+                }
+                if !success {
+                    self.fail_move(r);
+                    self.note_not_fail(t);
+                }
                 true
             }
             MoveKind::MagicPowder => {
@@ -1166,12 +1249,18 @@ impl Battle {
     /// Psych Up's onHit: the user takes the target's stat stages and its
     /// critical-hit volatiles (its own are removed first, silently).
     pub(crate) fn psych_up(&mut self, src: MonRef, t: MonRef) {
+        self.copy_boosts(src, t, "move: Psych Up");
+    }
+
+    /// Psych Up's and Costar's copy: `src` takes `t`'s stat stages and
+    /// critical-hit volatiles.
+    pub(crate) fn copy_boosts(&mut self, src: MonRef, t: MonRef, from: &str) {
         let boosts = self.mon(t).boosts;
         self.mon_mut(src).boosts = boosts;
         let theirs = self.mon(t).vol;
         self.clear_crit_volatiles(src, &theirs);
         let (si, ti) = (self.ident(src), self.ident(t));
-        log_line!(self, "|-copyboost|{si}|{ti}|[from] move: Psych Up");
+        log_line!(self, "|-copyboost|{si}|{ti}|[from] {from}");
     }
 
     /// Spite's onHit: the target's last move loses 4 PP (what it has left).
@@ -1274,6 +1363,7 @@ impl Battle {
         log_line!(self, "|-item|{ti}|{name}|[from] move: Recycle");
         // setItem: the item's Start.
         self.mon_mut(t).item = Some(item);
+        self.mon_mut(t).mirror_herb = None;
         self.item_on_start(t);
         true
     }
@@ -1398,24 +1488,34 @@ impl Battle {
         self.mon_mut(t).added_type = ty;
         let (ti, name) = (self.ident(t), self.dex.type_names[ty as usize].clone());
         log_line!(self, "|-start|{ti}|typeadd|{name}|[from] move: {}", mv.name);
-        if trick && self.sides[t.0].n_active == 2 && t.1 == 1 && !self.mon(t).fainted {
-            let curse = self.dex.ids.moves.curse;
-            let queued = self
-                .queue
-                .iter_mut()
-                .find(|a| matches!(a.kind, ActionKind::Move { side, mon, .. } if (side, mon) == t));
-            if let Some(a) = queued {
-                if let ActionKind::Move {
-                    id, ref mut target, ..
-                } = a.kind
-                {
-                    if Some(id) == curse {
-                        *target = -1;
-                    }
+        if trick {
+            self.curse_glitch(t);
+        }
+        true
+    }
+
+    /// The "Curse glitch" of a type change (Trick-or-Treat, Color Change):
+    /// on the right-hand Pokémon of a doubles side, a Curse it will still
+    /// use points at its ally (`targetLoc = -1`).
+    pub(crate) fn curse_glitch(&mut self, t: MonRef) {
+        if self.sides[t.0].n_active != 2 || self.mon(t).position != 1 || self.mon(t).fainted {
+            return;
+        }
+        let curse = self.dex.ids.moves.curse;
+        let queued = self
+            .queue
+            .iter_mut()
+            .find(|a| matches!(a.kind, ActionKind::Move { side, mon, .. } if (side, mon) == t));
+        if let Some(a) = queued {
+            if let ActionKind::Move {
+                id, ref mut target, ..
+            } = a.kind
+            {
+                if Some(id) == curse {
+                    *target = -1;
                 }
             }
         }
-        true
     }
 
     /// Showdown `setType`: the Pokémon's types, and its added type is gone.
@@ -1458,7 +1558,9 @@ impl Battle {
             return;
         }
         self.mon_mut(t).item = None;
+        self.mon_mut(t).mirror_herb = None;
         self.mon_mut(src).item = Some(item);
+        self.mon_mut(src).mirror_herb = None;
         // setItem: the item's Start (Air Balloon, seeds), then the messages.
         self.item_on_start(src);
         let (si, ti) = (self.ident(src), self.ident(t));

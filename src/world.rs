@@ -553,6 +553,8 @@ impl<'a> Builder<'a> {
             }
         }
         mon.last_move = m.last_move;
+        // Its type before any change (an -ate ability's is not tracked).
+        mon.last_move_used_type = m.last_move.map(|id| dex.mv(id).type_);
         mon.is_active = m.slot.is_some() && m.slot == Some(position) || (position < 2 && m.fainted);
         if !mon.is_active || mon.fainted {
             // Off the field: nothing that lasts only while on it.

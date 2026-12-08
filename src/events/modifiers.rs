@@ -244,6 +244,12 @@ impl Battle {
     ) -> Option<(u32, u32)> {
         match self.ability_kind(src) {
             AbilityKind::Technician if base_power <= 60 => Some((3, 2)),
+            AbilityKind::ToxicBoost
+                if mv.category == Category::Physical
+                    && matches!(self.mon(src).status, Status::Psn | Status::Tox) =>
+            {
+                Some((2, 1))
+            }
             AbilityKind::SheerForce if mv.sheer_force || mv.has_sheer_force_boost => {
                 Some((5325, 4096))
             }
@@ -357,6 +363,11 @@ impl Battle {
                 chain = chain.then(3, 2)
             }
             AbilityKind::FireMane if type_name == "Fire" => chain = chain.then(3, 2),
+            AbilityKind::DragonsMaw if type_name == "Dragon" => chain = chain.then(3, 2),
+            AbilityKind::Transistor if type_name == "Electric" => chain = chain.then(5325, 4096),
+            AbilityKind::SlowStart if physical && m.ability_state.counter.is_some() => {
+                chain = chain.then(1, 2)
+            }
             AbilityKind::WaterBubble if type_name == "Water" => chain = chain.then(2, 1),
             AbilityKind::SolarPower
                 if !physical && self.effective_weather() == Some(Weather::Sun) =>
@@ -400,7 +411,7 @@ impl Battle {
         if self.has_ability(tgt, AbilityKind::PurifyingSalt) && type_name == "Ghost" {
             chain = chain.then(1, 2);
         }
-        if let Some((n, d)) = self.item_attack_mod(src) {
+        if let Some((n, d)) = self.item_attack_mod(src, physical) {
             chain = chain.then(n, d);
         }
         chain.apply(value)
@@ -418,6 +429,7 @@ impl Battle {
             AbilityKind::Unburden if m.vol.unburden && m.item.is_none() => (2, 1),
             AbilityKind::QuickFeet if m.status != Status::None => (3, 2),
             AbilityKind::SurgeSurfer if self.field.terrain == Some(Terrain::Electric) => (2, 1),
+            AbilityKind::SlowStart if m.ability_state.counter.is_some() => (1, 2),
             _ => return None,
         };
         (!self.ability_ignored(r)).then_some(modifier)
@@ -449,8 +461,12 @@ impl Battle {
             _ => defense,
         };
         // Then the chained modifiers: Fur Coat, Grass Pelt, Marvel Scale.
-        if stat != Stat::Def {
-            return defense;
+        // Assault Vest (onModifySpD, priority 1).
+        if stat == Stat::Spd {
+            return match self.item_kind(tgt) {
+                Some(crate::kinds::ItemKind::AssaultVest) => Chain::ONE.then(3, 2).apply(defense),
+                _ => defense,
+            };
         }
         let m = match self.ability_kind(tgt) {
             AbilityKind::FurCoat => Some((2, 1)),

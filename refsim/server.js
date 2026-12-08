@@ -289,6 +289,13 @@ function abilityStateOf(a) {
 	return out;
 }
 
+/** Item state: Mirror Herb's boosts (in the order they were first seen) are an object. */
+function itemStateOf(s) {
+	const out = prim(s);
+	if (s && s.boosts && typeof s.boosts === 'object') out.boosts = Object.entries(s.boosts);
+	return out;
+}
+
 /** Canonical, engine-agnostic projection of the full battle state. */
 function project(battle) {
 	const f = battle.field;
@@ -348,7 +355,7 @@ function project(battle) {
 				// Belch reads ateBerry and Rage Fist timesAttacked.
 				ateBerry: !!p.ateBerry,
 				timesAttacked: p.timesAttacked || 0,
-				itemState: prim(p.itemState),
+				itemState: itemStateOf(p.itemState),
 				ability: p.ability || null,
 				baseAbility: p.baseAbility || null,
 				abilityState: abilityStateOf(p.abilityState),
@@ -357,6 +364,9 @@ function project(battle) {
 				volatiles: volatileEffects(p.volatiles),
 				volatileOrder: volatileOrder(p),
 				lastMove: p.lastMove ? p.lastMove.id : null,
+				// Conversion 2 reads the type of the move last used.
+				lastMoveUsedType: p.lastMoveUsed ? p.lastMoveUsed.type : null,
+				bondTriggered: !!p.bondTriggered,
 				lastMoveTargetLoc: p.lastMoveTargetLoc || 0,
 				moveThisTurnResult: p.moveThisTurnResult ?? null,
 				moveLastTurnResult: p.moveLastTurnResult ?? null,

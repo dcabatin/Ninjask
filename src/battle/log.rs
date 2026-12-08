@@ -144,8 +144,13 @@ impl Battle {
     /// `details` appended to `d`.
     pub(crate) fn write_details(&self, s: usize, i: usize, d: &mut String) {
         let m = &self.sides[s].mons[i];
-        let species = &self.dex.species(m.base_species).name;
-        d.push_str(species);
+        let sp = self.dex.species(m.base_species);
+        // Showdown names these two by their base species.
+        if matches!(sp.name.as_str(), "Greninja-Bond" | "Rockruff-Dusk") {
+            d.push_str(&sp.base_species);
+        } else {
+            d.push_str(&sp.name);
+        }
         if m.level != 100 {
             d.push_str(", L");
             // The level's decimal digits (a u8), without the formatter.

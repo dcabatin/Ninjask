@@ -34,6 +34,8 @@ pub(crate) enum HandlerKind {
     /// so that equal ones tie (and are shuffled) the same way.
     Volatile(MonRef, DurationVolatile),
     Leftovers(MonRef),
+    /// Flame Orb or Toxic Orb (order 28, subOrder 3): the status it gives.
+    StatusOrb(MonRef, Status, ItemId),
     WhiteHerb(MonRef),
     SpeedBoost(MonRef),
     ThroatChop(MonRef),
@@ -97,6 +99,10 @@ pub(crate) enum HandlerKind {
     HungerSwitch(MonRef),
     /// Opportunist (order 29, subOrder 7).
     Opportunist(MonRef),
+    /// Slow Start (order 28, subOrder 2).
+    SlowStart(MonRef),
+    /// Mirror Herb (order 29, item).
+    MirrorHerb(MonRef),
 }
 
 /// Volatiles that are in the residual phase only for their duration.
@@ -402,6 +408,7 @@ impl Battle {
             AbilityKind::Harvest => Some((HandlerKind::Harvest(r), 28, 2)),
             AbilityKind::ShedSkin => Some((HandlerKind::ShedSkin(r), 5, 3)),
             AbilityKind::Pickup => Some((HandlerKind::Pickup(r), 28, 2)),
+            AbilityKind::SlowStart => Some((HandlerKind::SlowStart(r), 28, 2)),
             _ if self.raw_ability_kind(r) == AbilityKind::Opportunist => {
                 Some((HandlerKind::Opportunist(r), 29, 7))
             }
@@ -411,6 +418,17 @@ impl Battle {
         let item = match self.item_kind(r) {
             Some(ItemKind::Leftovers) => Some((HandlerKind::Leftovers(r), 5, 4)),
             Some(ItemKind::WhiteHerb) => Some((HandlerKind::WhiteHerb(r), 29, 8)),
+            Some(ItemKind::MirrorHerb) => Some((HandlerKind::MirrorHerb(r), 29, 8)),
+            Some(ItemKind::FlameOrb) => Some((
+                HandlerKind::StatusOrb(r, Status::Brn, self.mon(r).item.unwrap()),
+                28,
+                3,
+            )),
+            Some(ItemKind::ToxicOrb) => Some((
+                HandlerKind::StatusOrb(r, Status::Tox, self.mon(r).item.unwrap()),
+                28,
+                3,
+            )),
             _ => None,
         };
         // The slot conditions of the Pokémon's slot: Future Sight, Wish.
@@ -550,6 +568,7 @@ impl Battle {
                 | HandlerKind::Status(r, _)
                 | HandlerKind::Volatile(r, _)
                 | HandlerKind::Leftovers(r)
+                | HandlerKind::StatusOrb(r, _, _)
                 | HandlerKind::WhiteHerb(r)
                 | HandlerKind::SpeedBoost(r)
                 | HandlerKind::ThroatChop(r)
@@ -562,6 +581,8 @@ impl Battle {
                 | HandlerKind::HealBlock(r)
                 | HandlerKind::HungerSwitch(r)
                 | HandlerKind::Opportunist(r)
+                | HandlerKind::MirrorHerb(r)
+                | HandlerKind::SlowStart(r)
                 | HandlerKind::ResidualVolatile(r, _)
                     if (self.mon(r).fainted || !self.mon(r).is_active) =>
                 {
@@ -712,6 +733,18 @@ impl Battle {
                 self.white_herb_check(r);
                 false
             }
+            // `pokemon.trySetStatus(status, pokemon)`, from the orb (onResidual
+            // doesn't look at the item).
+            // An ignored orb (Klutz, Magic Room) is collected and skipped
+            // here; one taken during the residuals still acts.
+            HandlerKind::StatusOrb(r, st, item) => {
+                let taken =
+                    self.mon(r).item.is_none() && !self.mon(r).revived && !self.ignoring_item(r);
+                if taken || self.item_kind(r) == Some(self.dex.item_kind[item as usize]) {
+                    self.try_set_status(r, st, r, EffectRef::Item(item), false);
+                }
+                false
+            }
             HandlerKind::SpeedBoost(r) => {
                 self.speed_boost(r);
                 false
@@ -722,6 +755,16 @@ impl Battle {
             }
             HandlerKind::Opportunist(r) => {
                 self.opportunist_release(r);
+                false
+            }
+            HandlerKind::MirrorHerb(r) => {
+                self.mirror_herb_release(r);
+                false
+            }
+            HandlerKind::SlowStart(r) => {
+                if self.has_ability(r, AbilityKind::SlowStart) {
+                    self.slow_start_residual(r);
+                }
                 false
             }
             HandlerKind::ThroatChop(r) => {

@@ -210,7 +210,7 @@ impl Battle {
                 let counter = if self.queue.is_empty() { 1 } else { 2 };
                 let a = &mut self.mon_mut(r).ability_state;
                 a.cud_berry = Some(item);
-                a.cud_counter = Some(counter);
+                a.counter = Some(counter);
             }
             _ => {}
         }
@@ -246,14 +246,14 @@ impl Battle {
     /// eaten again (`Eat` and `EatItem`, with no checks).
     pub(crate) fn cud_chew(&mut self, r: MonRef) {
         let a = self.mon(r).ability_state;
-        let (Some(item), Some(counter)) = (a.cud_berry, a.cud_counter) else {
+        let (Some(item), Some(counter)) = (a.cud_berry, a.counter) else {
             return;
         };
         if self.mon(r).hp == 0 {
             return;
         }
         let counter = counter - 1;
-        self.mon_mut(r).ability_state.cud_counter = Some(counter);
+        self.mon_mut(r).ability_state.counter = Some(counter);
         if counter > 0 {
             return;
         }
@@ -269,7 +269,7 @@ impl Battle {
         let m = self.mon_mut(r);
         m.ate_berry = true;
         m.ability_state.cud_berry = None;
-        m.ability_state.cud_counter = None;
+        m.ability_state.counter = None;
     }
 
     /// Pickup's `onResidual`: an adjacent Pokémon's item used this turn,
@@ -301,6 +301,7 @@ impl Battle {
             return;
         }
         self.mon_mut(r).item = Some(item);
+        self.mon_mut(r).mirror_herb = None;
         self.item_on_start(r);
     }
 
@@ -318,6 +319,7 @@ impl Battle {
         }
         let m = self.mon_mut(r);
         m.item = Some(berry);
+        m.mirror_herb = None;
         m.last_item = None;
         let ri = self.ident(r);
         let name = self.dex.item(berry).name.clone();

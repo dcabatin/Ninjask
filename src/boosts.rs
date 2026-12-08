@@ -3,7 +3,7 @@
 use crate::battle::{Battle, MonRef};
 use crate::dex::types::*;
 use crate::dex::Move;
-use crate::kinds::{AbilityKind, EffectRef, MoveKind};
+use crate::kinds::{AbilityKind, EffectRef, ItemKind, MoveKind};
 
 impl Battle {
     /// ChangeBoost: Simple doubles every change.
@@ -29,8 +29,8 @@ impl Battle {
         }
     }
 
-    /// Opportunist's `onFoeAfterBoost`, from the `AfterBoost` event on `t`:
-    /// each foe's holder keeps the positive boosts (in the order Showdown first
+    /// Opportunist's and Mirror Herb's `onFoeAfterBoost`, from the
+    /// `AfterBoost` event on `t`: each foe's holder keeps the positive boosts (in the order Showdown first
     /// saw each stat), unless Opportunist or Mirror Herb caused them. The
     /// holder's table exists, empty, after any such event.
     pub(crate) fn opportunist_on_foe_after_boost(
@@ -49,19 +49,7 @@ impl Battle {
         if skip {
             return;
         }
-        let foe = 1 - t.0;
-        for slot in 0..self.sides[foe].n_active {
-            let Some(h) = self.active(foe, slot) else {
-                continue;
-            };
-            // `foes()` lists the Pokémon with HP left (a faint is announced later).
-            if self.mon(h).fainted
-                || self.mon(h).hp == 0
-                || !self.has_ability(h, AbilityKind::Opportunist)
-            {
-                continue;
-            }
-            let mut mb = self.mon(h).ability_state.opp_boosts.unwrap_or_default();
+        let record = |mb: &mut MoveBoosts| {
             for &i in order {
                 let i = i as usize;
                 if present[i] && b[i] > 0 {
@@ -76,7 +64,53 @@ impl Battle {
                     mb.vals[i] += b[i];
                 }
             }
-            self.mon_mut(h).ability_state.opp_boosts = Some(mb);
+        };
+        let foe = 1 - t.0;
+        for slot in 0..self.sides[foe].n_active {
+            let Some(h) = self.active(foe, slot) else {
+                continue;
+            };
+            // `foes()` lists the Pokémon with HP left (a faint is announced later).
+            if self.mon(h).fainted || self.mon(h).hp == 0 {
+                continue;
+            }
+            if self.has_ability(h, AbilityKind::Opportunist) {
+                let mut mb = self.mon(h).ability_state.opp_boosts.unwrap_or_default();
+                record(&mut mb);
+                self.mon_mut(h).ability_state.opp_boosts = Some(mb);
+            }
+            // Mirror Herb's onFoeAfterBoost: the same, as item state.
+            if self.item_kind(h) == Some(ItemKind::MirrorHerb) {
+                let mut mb = self.mon(h).mirror_herb.unwrap_or_default();
+                record(&mut mb);
+                self.mon_mut(h).mirror_herb = Some(mb);
+            }
+        }
+    }
+
+    /// Mirror Herb's `onAnySwitchIn`, `onAnyAfterMove`, `onAnyAfterMega` and
+    /// `onResidual`: once ready (it copied a boost), the holder uses it.
+    pub(crate) fn mirror_herb_release(&mut self, h: MonRef) {
+        if self.mon(h).fainted
+            || !self.mon(h).is_active
+            || self.item_kind(h) != Some(ItemKind::MirrorHerb)
+        {
+            return;
+        }
+        if self
+            .mon(h)
+            .mirror_herb
+            .is_some_and(|mb| mb.vals.iter().any(|&v| v != 0))
+        {
+            self.use_item(h);
+        }
+    }
+
+    /// Mirror Herb's `onEnd` (switch-out, faint): skipped while its holder
+    /// ignores it.
+    pub(crate) fn mirror_herb_on_end(&mut self, h: MonRef) {
+        if !self.ignoring_item(h) {
+            self.mon_mut(h).mirror_herb = None;
         }
     }
 

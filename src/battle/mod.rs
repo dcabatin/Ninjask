@@ -187,6 +187,7 @@ pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
         toxic_stage: 0,
         boosts: [0; 7],
         item: set.item,
+        mirror_herb: None,
         last_item: None,
         used_item_this_turn: false,
         ate_berry: false,
@@ -198,6 +199,8 @@ pub(crate) fn build_mon(dex: &Dex, set: &MonSet, position: usize) -> Mon {
         moves,
         vol: Volatiles::default(),
         last_move: None,
+        last_move_used_type: None,
+        bond_triggered: false,
         last_move_target_loc: 0,
         move_this_turn_result: None,
         move_last_turn_result: None,
@@ -1057,7 +1060,8 @@ impl Battle {
     /// `runEvent('DisableMove', pokemon)` at the end of the turn. The
     /// engine works out disabled moves when asked (`move_disabled`), but the
     /// handlers still sort: the Pokémon's volatiles (Choice lock, Disable,
-    /// Encore, Taunt, Throat Chop, Heal Block, Torment) and its foes' Imprison. Equal
+    /// Encore, Taunt, Throat Chop, Heal Block, Torment), its Assault Vest
+    /// and its foes' Imprison. Equal
     /// ones draw.
     fn disable_move_event(&mut self, r: MonRef) {
         use crate::abilities::{compare_mod, ModHandler};
@@ -1079,6 +1083,10 @@ impl Battle {
             .filter(|&&on| on)
             .map(|_| ModHandler::new(0, m.speed, 2))
             .collect();
+        // Assault Vest's onDisableMove (an item: subOrder 8), ignored or not.
+        if self.held_item_kind(r) == Some(crate::kinds::ItemKind::AssaultVest) {
+            keys.push(ModHandler::new(0, m.speed, 8));
+        }
         for f in self.foes_of(r) {
             if self.mon(f).vol.imprison {
                 keys.push(ModHandler::new(0, self.mon(f).speed, 2));

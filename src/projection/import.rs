@@ -308,6 +308,7 @@ fn import_mon(dex: &Dex, v: &Value, position: usize, stamp: &mut u32) -> Result<
         toxic_stage: st["stage"].as_u64().unwrap_or(0) as u8,
         boosts,
         item,
+        mirror_herb: v["itemState"]["boosts"].as_array().map(|p| boost_pairs(p)),
         last_item: v["lastItem"]
             .as_str()
             .filter(|s| !s.is_empty())
@@ -332,24 +333,11 @@ fn import_mon(dex: &Dex, v: &Value, position: usize, stamp: &mut u32) -> Result<
             cud_berry: v["abilityState"]["berry"]
                 .as_str()
                 .and_then(|i| dex.item_id(i)),
-            cud_counter: v["abilityState"]["counter"].as_i64().map(|c| c as i8),
+            counter: v["abilityState"]["counter"].as_i64().map(|c| c as i8),
             berry_weaken: v["abilityState"]["berryWeaken"].as_bool(),
-            opp_boosts: v["abilityState"]["oppBoosts"].as_array().map(|pairs| {
-                let mut mb = crate::dex::types::MoveBoosts::default();
-                let mut seen = Vec::new();
-                for p in pairs {
-                    if let Some(b) = Boost::ALL.iter().find(|b| Some(b.id()) == p[0].as_str()) {
-                        mb.vals[*b as usize] = p[1].as_i64().unwrap_or(0) as i8;
-                        seen.push(*b as u8);
-                    }
-                }
-                // The seen stats first, in that order, then the rest.
-                let rest: Vec<u8> = (0..7u8).filter(|i| !seen.contains(i)).collect();
-                for (k, i) in seen.iter().chain(rest.iter()).enumerate() {
-                    mb.order[k] = *i;
-                }
-                mb
-            }),
+            opp_boosts: v["abilityState"]["oppBoosts"]
+                .as_array()
+                .map(|p| boost_pairs(p)),
             fallen: v["abilityState"]["fallen"].as_u64().map(|x| x as u8),
         },
         // The rank among the active Pokémon stands in for effectOrder.
@@ -357,6 +345,8 @@ fn import_mon(dex: &Dex, v: &Value, position: usize, stamp: &mut u32) -> Result<
         moves,
         vol,
         last_move: v["lastMove"].as_str().and_then(|m| dex.move_id(m)),
+        bond_triggered: v["bondTriggered"].as_bool().unwrap_or(false),
+        last_move_used_type: v["lastMoveUsedType"].as_str().and_then(|t| dex.type_id(t)),
         last_move_target_loc: v["lastMoveTargetLoc"].as_i64().unwrap_or(0) as i8,
         move_this_turn_result: v["moveThisTurnResult"].as_bool(),
         move_last_turn_result: v["moveLastTurnResult"].as_bool(),
@@ -561,4 +551,23 @@ impl Battle {
         }
         Ok(b)
     }
+}
+
+/// A boosts table from `[[stat, n], ...]` pairs, in the order Showdown
+/// first saw each stat (Opportunist's and Mirror Herb's).
+fn boost_pairs(pairs: &[Value]) -> crate::dex::types::MoveBoosts {
+    let mut mb = crate::dex::types::MoveBoosts::default();
+    let mut seen = Vec::new();
+    for p in pairs {
+        if let Some(b) = Boost::ALL.iter().find(|b| Some(b.id()) == p[0].as_str()) {
+            mb.vals[*b as usize] = p[1].as_i64().unwrap_or(0) as i8;
+            seen.push(*b as u8);
+        }
+    }
+    // The seen stats first, in that order, then the rest.
+    let rest: Vec<u8> = (0..7u8).filter(|i| !seen.contains(i)).collect();
+    for (k, i) in seen.iter().chain(rest.iter()).enumerate() {
+        mb.order[k] = *i;
+    }
+    mb
 }

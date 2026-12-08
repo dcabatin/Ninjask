@@ -225,7 +225,7 @@ impl Battle {
                         if let Some(x) = m.ability_state.berry_weaken {
                             ability_state.insert("berryWeaken".into(), json!(x));
                         }
-                        if let Some(x) = m.ability_state.cud_counter {
+                        if let Some(x) = m.ability_state.counter {
                             ability_state.insert("counter".into(), json!(x));
                         }
                         if let Some(x) = m.ability_state.fallen {
@@ -272,7 +272,23 @@ impl Battle {
                             "syrupTriggered": m.syrup_triggered,
                             "ateBerry": m.ate_berry,
                             "timesAttacked": m.times_attacked,
-                            "itemState": {},
+                            "itemState": match &m.mirror_herb {
+                                Some(mb) => {
+                                    let seen: Vec<Value> = mb
+                                        .order
+                                        .iter()
+                                        .filter(|&&i| mb.vals[i as usize] != 0)
+                                        .map(|&i| json!([Boost::ALL[i as usize].id(), mb.vals[i as usize]]))
+                                        .collect();
+                                    let mut st = serde_json::Map::new();
+                                    if !seen.is_empty() {
+                                        st.insert("ready".into(), json!(true));
+                                    }
+                                    st.insert("boosts".into(), Value::Array(seen));
+                                    Value::Object(st)
+                                }
+                                None => json!({}),
+                            },
                             "ability": self.dex.ability(m.ability).id,
                             "baseAbility": self.dex.ability(m.base_ability).id,
                             "abilityState": Value::Object(ability_state),
@@ -281,6 +297,8 @@ impl Battle {
                             })).collect::<Vec<_>>(),
                             "volatiles": Value::Object(volatiles),
                             "lastMove": m.last_move.map(|id| json!(self.dex.mv(id).id)).unwrap_or(Value::Null),
+                            "bondTriggered": m.bond_triggered,
+                            "lastMoveUsedType": m.last_move_used_type.map(|t| json!(self.dex.type_names[t as usize])).unwrap_or(Value::Null),
                             "lastMoveTargetLoc": m.last_move_target_loc,
                             "moveThisTurnResult": m.move_this_turn_result,
                             "moveLastTurnResult": m.move_last_turn_result,

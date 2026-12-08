@@ -33,6 +33,8 @@ impl Battle {
             AbilityKind::Klutz => Some(1),
             AbilityKind::Mimicry => Some(-1),
             AbilityKind::SupremeOverlord => Some(0),
+            AbilityKind::SlowStart | AbilityKind::Download => Some(0),
+            AbilityKind::Costar => Some(-2),
             _ => None,
         }
     }
@@ -147,6 +149,18 @@ impl Battle {
                 AbilityKind::ScreenCleaner => self.screen_cleaner(r),
                 // singleEvent('WeatherChange') on itself.
                 AbilityKind::Forecast => self.forecast(r),
+                AbilityKind::SlowStart => {
+                    let ri = self.ident(r);
+                    log_line!(self, "|-start|{ri}|ability: Slow Start");
+                    self.mon_mut(r).ability_state.counter = Some(5);
+                }
+                AbilityKind::Download => self.download(r),
+                // The first ally with HP left: its stages and crit volatiles.
+                AbilityKind::Costar => {
+                    if let Some(&ally) = self.allies_of(r).first() {
+                        self.copy_boosts(r, ally, "ability: Costar");
+                    }
+                }
                 AbilityKind::SuperSweetSyrup => self.super_sweet_syrup(r),
                 AbilityKind::Mimicry => self.mimicry_terrain_change(r),
                 AbilityKind::Anticipation => self.anticipation(r),
@@ -194,12 +208,64 @@ impl Battle {
             AbilityKind::SupremeOverlord => self.supreme_overlord_on_end(r),
             AbilityKind::SuppressWeather => self.air_lock_on_end(r),
             AbilityKind::Opportunist => self.mon_mut(r).ability_state.opp_boosts = None,
+            AbilityKind::SlowStart => self.slow_start_on_end(r),
             // Illusion's onEnd (its ability replaced or suppressed: Simple
             // Beam, Worry Seed, Entrainment, Gastro Acid): the disguise drops,
             // unless the Pokémon is being called back.
             AbilityKind::Illusion if !self.turn_state.called_back => self.end_illusion(r),
             _ => {}
         }
+    }
+
+    /// Slow Start's `onEnd` (replaced, or fainted; not switched out) while
+    /// it still counts: announced silently.
+    pub(crate) fn slow_start_on_end(&mut self, r: MonRef) {
+        if self.turn_state.called_back || self.mon(r).ability_state.counter.is_none() {
+            return;
+        }
+        let ri = self.ident(r);
+        log_line!(self, "|-end|{ri}|Slow Start|[silent]");
+    }
+
+    /// Slow Start's residual (order 28, subOrder 2): one turn less after
+    /// its first, ended with a message.
+    pub(crate) fn slow_start_residual(&mut self, r: MonRef) {
+        let m = self.mon(r);
+        let Some(n) = m.ability_state.counter else {
+            return;
+        };
+        if m.active_turns == 0 || n == 0 {
+            return;
+        }
+        let n = n - 1;
+        if n == 0 {
+            let ri = self.ident(r);
+            log_line!(self, "|-end|{ri}|Slow Start");
+            self.mon_mut(r).ability_state.counter = None;
+        } else {
+            self.mon_mut(r).ability_state.counter = Some(n);
+        }
+    }
+
+    /// Download's `onStart`: the foes' Defense and Special Defense with
+    /// their stages (`getStat(stat, false, true)`), summed; +1 Special
+    /// Attack when Defense is at least as high, else +1 Attack.
+    fn download(&mut self, r: MonRef) {
+        let (mut def, mut spd) = (0u32, 0u32);
+        for f in self.foes_of(r) {
+            def += self.get_stat(f, Stat::Def, true, false);
+            spd += self.get_stat(f, Stat::Spd, true, false);
+        }
+        let mut b = [0i8; 7];
+        if def > 0 && def >= spd {
+            b[Boost::Spa as usize] = 1;
+        } else if spd > 0 {
+            b[Boost::Atk as usize] = 1;
+        } else {
+            return;
+        }
+        let a = self.mon(r).ability;
+        self.boost(r, &b, Some(r), EffectRef::Ability(a), false, false);
     }
 
     /// `SwitchOut` (Champions versions): Regenerator, Natural Cure, Zero to Hero.

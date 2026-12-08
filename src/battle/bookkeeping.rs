@@ -101,8 +101,33 @@ impl Battle {
                 self.boost(s, &b, Some(s), EffectRef::Ability(a), false, false);
             } else if self.has_ability(s, AbilityKind::Eelevate) {
                 self.eelevate_on_source_after_faint(s, queue.len());
+            } else if self.has_ability(s, AbilityKind::BattleBond) {
+                self.battle_bond_on_source_after_faint(s);
             }
         }
+    }
+
+    /// Battle Bond's `onSourceAfterFaint`: once, a Greninja-Bond (not
+    /// transformed, with foes left) raises Attack, Special Attack and Speed.
+    fn battle_bond_on_source_after_faint(&mut self, s: MonRef) {
+        let m = self.mon(s);
+        if m.bond_triggered
+            || self.dex.species(m.species).id != "greninjabond"
+            || m.hp == 0
+            || m.transformed.is_some()
+            || self.sides[1 - s.0].pokemon_left == 0
+        {
+            return;
+        }
+        let mut b = [0i8; 7];
+        b[Boost::Atk as usize] = 1;
+        b[Boost::Spa as usize] = 1;
+        b[Boost::Spe as usize] = 1;
+        let a = self.mon(s).ability;
+        self.boost(s, &b, Some(s), EffectRef::Ability(a), false, false);
+        let si = self.ident(s);
+        log_line!(self, "|-activate|{si}|ability: Battle Bond");
+        self.mon_mut(s).bond_triggered = true;
     }
 
     /// The attack's source as a Pokémon, by its side and name.

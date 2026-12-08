@@ -20,6 +20,7 @@ enum SecondaryHandler {
     Pickpocket,
     RedCard,
     Berserk,
+    ColorChange,
 }
 
 /// `comparePriority` for (holder, handler, priority, speed, subOrder).
@@ -138,6 +139,9 @@ impl Battle {
             if self.raw_ability_kind(t) == AbilityKind::Berserk {
                 handlers.push((t, SecondaryHandler::Berserk, 0, speed, 7));
             }
+            if self.raw_ability_kind(t) == AbilityKind::ColorChange {
+                handlers.push((t, SecondaryHandler::ColorChange, 0, speed, 7));
+            }
         }
         self.speed_sort_by(&mut handlers, compare_secondary_handlers);
         for &(t, h, ..) in handlers.iter() {
@@ -160,6 +164,11 @@ impl Battle {
                 }
                 SecondaryHandler::RedCard => self.red_card(src, t, mv),
                 SecondaryHandler::Berserk => self.berserk_on_after_move_secondary(src, t),
+                SecondaryHandler::ColorChange => {
+                    if self.has_ability(t, AbilityKind::ColorChange) {
+                        self.color_change(t, mv)
+                    }
+                }
             }
         }
     }
@@ -180,6 +189,31 @@ impl Battle {
             .filter(|&t| !self.hits_substitute(src, t, mv))
             .collect();
         self.run_after_move_secondary(src, &hit, mv);
+    }
+
+    /// Color Change's `onAfterMoveSecondary`: a damaging move's type (after
+    /// ModifyType) the holder doesn't have becomes its type. On the right
+    /// of a doubles side it points a Curse it will still use at its ally.
+    fn color_change(&mut self, t: MonRef, mv: &Move) {
+        let m = self.mon(t);
+        if m.hp == 0 || !m.is_active || mv.category == Category::Status {
+            return;
+        }
+        let ty = match self.active_move.used_type {
+            Some((id, ty)) if id == mv.idx => ty,
+            _ => mv.type_,
+        };
+        if self.dex.type_names[ty as usize] == "???" || self.has_type_of(t, ty) {
+            return;
+        }
+        self.set_type(t, [ty, NO_TYPE]);
+        let ti = self.ident(t);
+        let name = self.dex.type_names[ty as usize].clone();
+        log_line!(
+            self,
+            "|-start|{ti}|typechange|{name}|[from] ability: Color Change"
+        );
+        self.curse_glitch(t);
     }
 
     /// Berserk's `onAfterMoveSecondary`: +1 Special Attack when the move
@@ -323,6 +357,7 @@ impl Battle {
         let item = self.mon(t).item.unwrap();
         let name = self.dex.item(item).name.clone();
         self.mon_mut(t).item = None;
+        self.mon_mut(t).mirror_herb = None;
         let ti = self.ident(t);
         let si = self.ident(src);
         log_line!(
@@ -625,6 +660,7 @@ impl Battle {
             return;
         }
         self.mon_mut(t).item = None;
+        self.mon_mut(t).mirror_herb = None;
         self.after_use_item(t);
         let (ti, ri) = (self.ident(t), self.ident(r));
         let name = self.dex.item(item).name.clone();
@@ -691,6 +727,8 @@ impl Battle {
             WhiteHerb(MonRef),
             /// Opportunist's `onAnyAfterMove` (an ability, 7).
             Opportunist(MonRef),
+            /// Mirror Herb's `onAnyAfterMove` (an item, 8).
+            MirrorHerb(MonRef),
         }
         let v = self.mon(r).vol;
         let speed = self.mon(r).speed;
@@ -719,6 +757,9 @@ impl Battle {
             if self.held_item_kind(h) == Some(ItemKind::WhiteHerb) {
                 hs.push((H::WhiteHerb(h), ModHandler::new(0, self.mon(h).speed, 8)));
             }
+            if self.held_item_kind(h) == Some(ItemKind::MirrorHerb) {
+                hs.push((H::MirrorHerb(h), ModHandler::new(0, self.mon(h).speed, 8)));
+            }
         }
         if hs.is_empty() {
             return;
@@ -728,6 +769,7 @@ impl Battle {
             match h {
                 H::WhiteHerb(h) => self.white_herb_check(h),
                 H::Opportunist(h) => self.opportunist_release(h),
+                H::MirrorHerb(h) => self.mirror_herb_release(h),
                 H::LockedMove => {
                     let v = self.mon(r).vol;
                     if v.locked_move.is_some() && v.locked_duration == 1 && self.mon(r).hp > 0 {

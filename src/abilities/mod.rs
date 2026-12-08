@@ -380,6 +380,16 @@ impl Battle {
             let a = self.mon(t).ability;
             self.boost(t, &spe, source, EffectRef::Ability(a), false, false);
         }
+        // Adrenaline Orb (an item, after Rattled): Intimidate, unless it left
+        // Attack where it was (capped) or Speed is maxed. An Attack drop
+        // another ability stopped still counts.
+        if self.item_kind(t) == Some(crate::kinds::ItemKind::AdrenalineOrb)
+            && self.is_intimidate(effect)
+            && self.mon(t).boosts[Boost::Spe as usize] != 6
+            && !(present[Boost::Atk as usize] && b[Boost::Atk as usize] == 0)
+        {
+            self.use_item(t);
+        }
         self.mark_stat_changes_this_turn(t, &b, &present, success);
         success
     }

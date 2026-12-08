@@ -906,6 +906,7 @@ impl Battle {
         if self.item_kind(t) == Some(crate::kinds::ItemKind::AirBalloon) {
             log_line!(self, "|-enditem|{ti}|Air Balloon");
             self.mon_mut(t).item = None;
+            self.mon_mut(t).mirror_herb = None;
             self.run_after_use_item(t);
         }
     }
@@ -1191,6 +1192,7 @@ impl Battle {
     pub(crate) fn begin_damaging_move(&mut self, mv: &Move, smart: bool) {
         let m = &mut self.active_move;
         m.crit.clear();
+        m.super_effective.clear();
         m.hit_damage.clear();
         m.total_damage = 0;
         m.multihit = mv.multihit.is_some();

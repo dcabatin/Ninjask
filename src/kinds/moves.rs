@@ -143,6 +143,8 @@ pub enum MoveKind {
     StealthRock,
     /// Power from the target's remaining HP (up to 100).
     HardPress,
+    /// Crush Grip: power from the target's remaining HP (up to 120).
+    CrushGrip,
     /// 20 more power per positive stat stage of the user.
     PowerTrip,
     /// Sets Stealth Rock on the foe's side after hitting.
@@ -337,6 +339,13 @@ pub enum MoveKind {
     Endure,
     /// Makes the target pure Psychic type.
     MagicPowder,
+    /// Conversion: the user becomes the type of its first move.
+    Conversion,
+    /// Conversion 2: the user becomes a random type that resists the
+    /// target's last move.
+    Conversion2,
+    /// Doodle: the user and its allies take the target's ability.
+    Doodle,
     /// +2 evasion and the `minimize` volatile.
     Minimize,
     /// Swaps places with the ally (a stall counter of its own).
@@ -589,6 +598,7 @@ impl MoveKind {
             "tripleaxel" => MoveKind::TripleAxel,
             "stealthrock" => MoveKind::StealthRock,
             "hardpress" => MoveKind::HardPress,
+            "crushgrip" => MoveKind::CrushGrip,
             "powertrip" => MoveKind::PowerTrip,
             "stoneaxe" => MoveKind::StoneAxe,
             "ragefist" => MoveKind::RageFist,
@@ -597,7 +607,7 @@ impl MoveKind {
             "revivalblessing" => MoveKind::RevivalBlessing,
             "transform" => MoveKind::Transform,
             "bind" | "wrap" | "firespin" | "whirlpool" | "sandtomb" | "infestation"
-            | "snaptrap" => MoveKind::PartialTrap,
+            | "snaptrap" | "magmastorm" | "thundercage" => MoveKind::PartialTrap,
             "moonlight" | "morningsun" | "synthesis" => MoveKind::WeatherHeal,
             "rest" => MoveKind::Rest,
             "wish" => MoveKind::Wish,
@@ -691,6 +701,9 @@ impl MoveKind {
             "memento" => MoveKind::Memento,
             "endure" => MoveKind::Endure,
             "magicpowder" => MoveKind::MagicPowder,
+            "conversion" => MoveKind::Conversion,
+            "conversion2" => MoveKind::Conversion2,
+            "doodle" => MoveKind::Doodle,
             "minimize" => MoveKind::Minimize,
             "allyswitch" => MoveKind::AllySwitch,
             "batonpass" => MoveKind::BatonPass,

@@ -9,7 +9,7 @@ use crate::battle::{ActiveList, Battle, MonRef};
 use crate::dex::events::Event;
 use crate::dex::types::*;
 use crate::dex::Move;
-use crate::kinds::AbilityKind;
+use crate::kinds::{AbilityKind, ItemKind};
 use crate::kinds::{EffectRef, MoveKind};
 use crate::state::*;
 
@@ -87,13 +87,22 @@ impl Battle {
         }
     }
 
-    /// The `DisableMove` handlers but Imprison's: the Choice lock, Throat
-    /// Chop, Taunt, Heal Block, Encore, Disable and (Champions) Fake Out's own.
+    /// The `DisableMove` handlers but Imprison's: Assault Vest, the Choice
+    /// lock, Throat Chop, Taunt, Heal Block, Encore, Disable and (Champions)
+    /// Fake Out's own.
     #[inline(always)]
     fn move_disabled_by_effect(&self, r: MonRef, idx: usize) -> bool {
         let m = self.mon(r);
         let ms = &m.moves[idx];
         let v = &m.vol;
+        // Assault Vest (onDisableMove): status moves but Me First. A
+        // fainted holder's handlers don't run.
+        if !m.fainted && self.item_kind(r) == Some(ItemKind::AssaultVest) {
+            let mv = self.dex.mv(ms.id);
+            if mv.category == Category::Status && mv.id != "mefirst" {
+                return true;
+            }
+        }
         // Usually no volatile disables anything and Gravity is off: only
         // the move's own conditions remain.
         if v.choice_lock.is_none()
@@ -664,6 +673,7 @@ impl Battle {
             None => mv,
         };
         self.active_move.used_type = Some((move_id, move_type));
+        self.mon_mut(r).last_move_used_type = Some(move_type);
         if kind == MoveKind::Struggle {
             let ident = self.ident(r);
             log_line!(self, "|-activate|{ident}|move: Struggle");

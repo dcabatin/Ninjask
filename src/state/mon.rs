@@ -304,9 +304,10 @@ pub struct AbilityState {
     pub ending: Option<bool>,
     /// Gluttony (`gluttony`): set at its start and on any damage.
     pub gluttony: Option<bool>,
-    /// Cud Chew: the berry to eat again, and the end-of-turn counter.
+    /// Cud Chew: the berry to eat again, and the end-of-turn counter
+    /// (`counter`, also Slow Start's turns left).
     pub cud_berry: Option<ItemId>,
-    pub cud_counter: Option<i8>,
+    pub counter: Option<i8>,
     /// Ripen (`berryWeaken`): it ate a resist berry, which weakens the hit again.
     pub berry_weaken: Option<bool>,
     /// Disguise took a hit (`busted`).
@@ -378,6 +379,10 @@ pub struct Mon {
     pub item: Option<ItemId>,
     /// The last item held before it was used, eaten or popped.
     pub last_item: Option<ItemId>,
+    /// Mirror Herb's item state (`boosts`): the foes' positive boosts it
+    /// will copy, in the order Showdown first saw each stat; ready once
+    /// any is non-zero.
+    pub mirror_herb: Option<crate::dex::types::MoveBoosts>,
     pub used_item_this_turn: bool,
     pub ate_berry: bool,
     /// Showdown `syrupTriggered` (Supersweet Syrup): kept for the battle.
@@ -401,6 +406,11 @@ pub struct Mon {
     pub moves: Vec<MoveSlot>,
     pub vol: Volatiles,
     pub last_move: Option<MoveId>,
+    /// The type of the last move it started to use (`lastMoveUsed.type`,
+    /// after ModifyType): Conversion 2 reads it.
+    pub last_move_used_type: Option<TypeId>,
+    /// Battle Bond has boosted it (`bondTriggered`: once per battle).
+    pub bond_triggered: bool,
     /// Target location of the last move (Showdown `lastMoveTargetLoc`).
     pub last_move_target_loc: i8,
     /// Showdown `moveThisTurnResult` / `moveLastTurnResult`: `Some(true)`

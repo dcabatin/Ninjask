@@ -44,7 +44,9 @@ impl Battle {
             return;
         }
         self.mon_mut(src).item = None;
+        self.mon_mut(src).mirror_herb = None;
         self.mon_mut(t).item = Some(item);
+        self.mon_mut(t).mirror_herb = None;
         // setItem: the item's Start (Air Balloon, seeds), then the messages.
         self.item_on_start(t);
         let (si, ti) = (self.ident(src), self.ident(t));
@@ -112,7 +114,9 @@ impl Battle {
                 continue;
             }
             self.mon_mut(t).item = None;
+            self.mon_mut(t).mirror_herb = None;
             self.mon_mut(r).item = Some(item);
+            self.mon_mut(r).mirror_herb = None;
             // setItem: the item's Start (Air Balloon, seeds), then the message.
             self.item_on_start(r);
             let (ri, ti) = (self.ident(r), self.ident(t));

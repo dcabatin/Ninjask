@@ -21,6 +21,8 @@ enum SwitchInHandler {
     Hazard(crate::state::AHazard),
     /// Opportunist's `onAnySwitchIn` (priority -3).
     Opportunist,
+    /// Mirror Herb's `onAnySwitchIn` (priority -3).
+    MirrorHerb,
 }
 
 impl Battle {
@@ -118,6 +120,10 @@ impl Battle {
                 let key = self.mon(r).speed as i64 * 4 - rank(r);
                 handlers.push((r, SwitchInHandler::Opportunist, -3, key, 7, 0));
             }
+            if self.item_kind(r) == Some(ItemKind::MirrorHerb) {
+                let key = self.mon(r).speed as i64 * 4 - rank(r);
+                handlers.push((r, SwitchInHandler::MirrorHerb, -3, key, 8, 0));
+            }
         }
         self.turn_state.sorting = false;
         self.speed_sort_by(&mut handlers, |a, b| {
@@ -159,6 +165,7 @@ impl Battle {
                 },
                 SwitchInHandler::WhiteHerb => self.white_herb_check(r),
                 SwitchInHandler::Opportunist => self.opportunist_release(r),
+                SwitchInHandler::MirrorHerb => self.mirror_herb_release(r),
                 SwitchInHandler::ToxicSpikes => self.toxic_spikes_switch_in(r),
                 SwitchInHandler::StealthRock => self.stealth_rock_switch_in(r),
                 SwitchInHandler::HealingWish => self.healing_wish_on_switch_in(r),
@@ -252,6 +259,8 @@ impl Battle {
                 self.turn_state.called_back = true;
                 self.ability_on_end((s, o));
                 self.turn_state.called_back = false;
+                // Then the item's End (Mirror Herb forgets its boosts).
+                self.mirror_herb_on_end((s, o));
             }
             // After BeforeSwitchOut's Update: the Pokémon is no longer active.
             self.attract_source_leaves((s, o));
@@ -284,6 +293,7 @@ impl Battle {
                 m.speed = m.stats[Stat::Spe as usize] as i32;
                 m.ability = m.base_ability;
                 m.last_move = None;
+                m.last_move_used_type = None;
                 m.move_this_turn_result = None;
                 m.move_last_turn_result = None;
                 // And the switch flags: a U-turn user Red Card dragged out
@@ -348,6 +358,7 @@ impl Battle {
             m.attacked_by.clear();
             m.hurt_this_turn = None;
             m.last_move = None;
+            m.last_move_used_type = None;
             m.move_this_turn_result = None;
             m.move_last_turn_result = None;
             m.moved_this_turn = false;
@@ -449,10 +460,15 @@ impl Battle {
             // The ability's End, then the forme reverts (Showdown faintMessages).
             self.air_lock_on_end(r);
             self.supreme_overlord_on_end(r);
+            // Slow Start's onEnd announces its end.
+            if self.raw_ability_kind(r) == AbilityKind::SlowStart {
+                self.slow_start_on_end(r);
+            }
             // Opportunist's onEnd forgets the boosts it was holding.
             if self.raw_ability_kind(r) == AbilityKind::Opportunist {
                 self.mon_mut(r).ability_state.opp_boosts = None;
             }
+            self.mirror_herb_on_end(r);
             self.clear_transform(r);
             self.revert_forme(r);
             self.clear_volatile_links(r);
@@ -472,6 +488,7 @@ impl Battle {
             m.boosts = [0; 7];
             m.ability = m.base_ability;
             m.last_move = None;
+            m.last_move_used_type = None;
             m.move_this_turn_result = None;
             m.move_last_turn_result = None;
             self.clear_volatile_on_faint(r);

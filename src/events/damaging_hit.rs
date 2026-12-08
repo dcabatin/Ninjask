@@ -19,6 +19,7 @@ pub(crate) enum HitHandler {
     Rattled(MonRef),
     RockyHelmet(MonRef),
     AirBalloon(MonRef),
+    WeaknessPolicy(MonRef),
     PoisonTouch(MonRef),
     CursedBody(MonRef),
     ToxicDebris(MonRef),
@@ -99,6 +100,9 @@ impl Battle {
                 Some(ItemKind::AirBalloon) => {
                     handlers.push((u64::MAX, i, HitHandler::AirBalloon(t)))
                 }
+                Some(ItemKind::WeaknessPolicy) => {
+                    handlers.push((u64::MAX, i, HitHandler::WeaknessPolicy(t)))
+                }
                 _ => {}
             }
             if self.has_ability(src, AbilityKind::PoisonTouch) {
@@ -163,7 +167,19 @@ impl Battle {
                         let ti = self.ident(t);
                         log_line!(self, "|-enditem|{ti}|Air Balloon");
                         self.mon_mut(t).item = None;
+                        self.mon_mut(t).mirror_herb = None;
                         self.run_after_use_item(t);
+                    }
+                }
+                // Weakness Policy: a super-effective hit from a move whose
+                // damage getDamage worked out (no fixed damage or callback).
+                HitHandler::WeaknessPolicy(t) => {
+                    if mv.fixed_damage.is_none()
+                        && !mv.callbacks.iter().any(|c| c == "damageCallback")
+                        && self.active_move.super_effective.contains(&t)
+                        && self.item_kind(t) == Some(ItemKind::WeaknessPolicy)
+                    {
+                        self.use_item(t);
                     }
                 }
                 HitHandler::PoisonTouch(t) => {

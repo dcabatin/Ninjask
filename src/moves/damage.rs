@@ -268,10 +268,15 @@ impl Battle {
             MoveKind::FailurePower if self.mon(src).move_last_turn_result == Some(false) => bp * 2,
             // basePowerCallback: 20 times the hit.
             MoveKind::TripleAxel => 20 * self.move_hit.max(1) as u32,
-            MoveKind::HardPress => {
+            MoveKind::HardPress | MoveKind::CrushGrip => {
+                let max = if kind == MoveKind::HardPress {
+                    100
+                } else {
+                    120
+                };
                 let t = self.mon(tgt);
                 let x = t.hp as u64 * 4096 / t.maxhp.max(1) as u64;
-                let y = (100 * (100 * x) + 2047) / 4096;
+                let y = (max * (100 * x) + 2047) / 4096;
                 ((y / 100) as u32).max(1)
             }
             MoveKind::PowerTrip => {
@@ -573,6 +578,12 @@ impl Battle {
         } else {
             type_mod
         };
+        if !self.probe {
+            self.active_move.super_effective.retain(|&x| x != tgt);
+            if type_mod > 0 {
+                self.active_move.super_effective.push(tgt);
+            }
+        }
         if self.log_enabled {
             let tid = self.ident(tgt);
             // Champions announces 4x and 0.25x with a count.

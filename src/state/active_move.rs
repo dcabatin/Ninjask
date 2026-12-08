@@ -69,6 +69,9 @@ pub struct ActiveMove {
     pub status_reached: Vec<MonRef>,
     /// Targets the move in use last hit critically (`getMoveHitData(move).crit`).
     pub crit: Vec<MonRef>,
+    /// Targets the move in use last hit super effectively
+    /// (`getMoveHitData(move).typeMod > 0`, set by `getDamage`).
+    pub super_effective: Vec<MonRef>,
     /// Each target's damage from the move's last hit on it (`moveDamage`,
     /// which `gotAttacked` records as `lastAttackedBy.damage`).
     pub hit_damage: Vec<(MonRef, u32)>,

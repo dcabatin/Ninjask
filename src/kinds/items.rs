@@ -91,6 +91,14 @@ pub enum ItemKind {
     RedCard,
     /// Lets the holder switch out whatever traps it.
     ShedShell,
+    ChoiceBand,
+    ChoiceSpecs,
+    AssaultVest,
+    FlameOrb,
+    ToxicOrb,
+    WeaknessPolicy,
+    AdrenalineOrb,
+    MirrorHerb,
     Unsupported,
 }
 
@@ -206,6 +214,14 @@ impl ItemKind {
             "metronome" => ItemKind::Metronome,
             "redcard" => ItemKind::RedCard,
             "shedshell" => ItemKind::ShedShell,
+            "choiceband" => ItemKind::ChoiceBand,
+            "choicespecs" => ItemKind::ChoiceSpecs,
+            "assaultvest" => ItemKind::AssaultVest,
+            "flameorb" => ItemKind::FlameOrb,
+            "toxicorb" => ItemKind::ToxicOrb,
+            "weaknesspolicy" => ItemKind::WeaknessPolicy,
+            "adrenalineorb" => ItemKind::AdrenalineOrb,
+            "mirrorherb" => ItemKind::MirrorHerb,
             _ => ItemKind::Unsupported,
         }
     }
@@ -221,6 +237,9 @@ impl ItemKind {
     }
 
     pub fn is_choice(self) -> bool {
-        self == ItemKind::ChoiceScarf
+        matches!(
+            self,
+            ItemKind::ChoiceScarf | ItemKind::ChoiceBand | ItemKind::ChoiceSpecs
+        )
     }
 }

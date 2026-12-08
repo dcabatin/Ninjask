@@ -305,8 +305,9 @@ pub enum AbilityKind {
     KeenEye,
     /// It can poison Steel and Poison types.
     Corrosion,
-    /// Greninja-Bond's boost after a KO, Greninja-Ash's Water Shuriken: both
-    /// need a forme the format never has, so it does nothing here.
+    /// Greninja-Bond's +1 Attack, Special Attack and Speed after its first
+    /// KO with a move (Greninja-Ash's Water Shuriken needs a forme the
+    /// format never has).
     BattleBond,
     /// Levitate, and +best stat per Pokémon fainted by its moves.
     Eelevate,
@@ -329,6 +330,21 @@ pub enum AbilityKind {
     Merciless,
     /// Opportunist: copies the stat boosts of its foes.
     Opportunist,
+    /// Dragon's Maw: x1.5 Attack and Special Attack for Dragon moves.
+    DragonsMaw,
+    /// Transistor: x5325/4096 Attack and Special Attack for Electric moves.
+    Transistor,
+    /// Toxic Boost: more power for physical moves while poisoned (x2 in
+    /// Champions).
+    ToxicBoost,
+    /// Slow Start: half Attack and Speed for its first five turns out.
+    SlowStart,
+    /// Download: +1 Special Attack or Attack, by the foes' weaker defense.
+    Download,
+    /// Costar: copies its ally's stat stages and critical-hit volatiles.
+    Costar,
+    /// Color Change: takes the type of a damaging move that hit it.
+    ColorChange,
     /// Quick Feet: x1.5 Speed with a status, and paralysis doesn't halve it.
     QuickFeet,
     /// Rivalry: x1.25 power against the same gender, x0.75 against the other.
@@ -589,6 +605,13 @@ impl AbilityKind {
             "liquidooze" => LiquidOoze,
             "merciless" => Merciless,
             "opportunist" => Opportunist,
+            "dragonsmaw" => DragonsMaw,
+            "transistor" => Transistor,
+            "toxicboost" => ToxicBoost,
+            "slowstart" => SlowStart,
+            "download" => Download,
+            "costar" => Costar,
+            "colorchange" => ColorChange,
             "quickfeet" => QuickFeet,
             "rivalry" => Rivalry,
             "shielddust" => ShieldDust,
