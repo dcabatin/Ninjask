@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Battles built from a player's view preserve Commander and its switch
+  and action restrictions, as well as the turns left on Slow Start.
 
 ## 0.5.0 (2026-12-08)
 

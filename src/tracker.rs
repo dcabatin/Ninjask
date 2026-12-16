@@ -528,15 +528,18 @@ impl Tracker {
         self.sweep_traps();
     }
 
-    /// A `trapped` volatile ends silently when the Pokémon that trapped
-    /// it leaves the field (Showdown's linked volatiles).
+    /// A linked trap ends silently when its holder leaves. Commander's
+    /// onUpdate likewise releases Tatsugiri when Dondozo is gone, but
+    /// Dondozo stays commanded if Tatsugiri faints first.
     fn sweep_traps(&mut self) {
         for s in 0..2 {
             for k in 0..self.sides[s].mons.len() {
                 let gone: Vec<String> = self.sides[s].mons[k]
                     .trap_sources
                     .iter()
-                    .filter(|(v, src)| v == "trapped" && !self.source_active(*src))
+                    .filter(|(v, src)| {
+                        matches!(v.as_str(), "trapped" | "commanding") && !self.source_active(*src)
+                    })
                     .map(|(v, _)| v.clone())
                     .collect();
                 if !gone.is_empty() {
@@ -859,6 +862,25 @@ impl Tracker {
         }
     }
 
+    // The first battle request drops unused preview entries after the
+    // leads have activated Commander. Keep the partners' indices in sync.
+    fn retain_brought(&mut self, brought: impl Fn(&str) -> bool) {
+        let mons = &mut self.sides[self.me].mons;
+        for k in (0..mons.len()).rev() {
+            if mons[k].name.is_empty() || brought(&mons[k].name) {
+                continue;
+            }
+            mons.remove(k);
+            for m in &mut *mons {
+                for (_, (side, index, _)) in &mut m.trap_sources {
+                    if *side == self.me && *index > k {
+                        *index -= 1;
+                    }
+                }
+            }
+        }
+    }
+
     /// Feed this player's request: exact information about its own team.
     pub fn feed_request(&mut self, req: &Value) {
         let me = self.me;
@@ -876,9 +898,7 @@ impl Tracker {
                         .map(|(_, n)| n)
                 })
                 .collect();
-            self.sides[me]
-                .mons
-                .retain(|m| m.name.is_empty() || names.contains(&m.name.as_str()));
+            self.retain_brought(|name| names.contains(&name));
         }
         let mut actives: Vec<(String, usize)> = Vec::new();
         for (i, p) in list.iter().enumerate() {
@@ -1015,9 +1035,7 @@ impl Tracker {
         let side = &b.sides[me];
         let needs = b.side_needs_choice(me);
         if !(b.request == RequestState::TeamPreview && needs) {
-            self.sides[me]
-                .mons
-                .retain(|m| m.name.is_empty() || side.mons.iter().any(|x| *x.name == *m.name));
+            self.retain_brought(|name| side.mons.iter().any(|x| x.name.as_ref() == name));
         }
         // The request's move list, with PP, comes with a move request only.
         let has_active = b.request == RequestState::Move && needs;
@@ -1261,7 +1279,7 @@ impl Tracker {
         }
         if l.tag("from") == Some("Baton Pass") {
             if let Some(m) = self.sides[s].mons.iter().find(|m| m.slot == Some(slot)) {
-                const NO_COPY: [&str; 11] = [
+                const NO_COPY: [&str; 14] = [
                     "choicelock",
                     "encore",
                     "disable",
@@ -1273,6 +1291,9 @@ impl Tracker {
                     "saltcure",
                     "destinybond",
                     "trapped",
+                    "commanding",
+                    "commanded",
+                    "slowstart",
                 ];
                 let vols: Vec<String> = m
                     .volatiles
@@ -2016,7 +2037,10 @@ impl Tracker {
             if id == "smackdown" {
                 m.remove_volatile("magnetrise");
             }
-            m.add_volatile_at(&id, turn);
+            // Slow Start's onResidual skips the switch-in turn
+            // (activeTurns is zero), including a lead's turn 0.
+            let first = turn + u32::from(id == "slowstart" && m.entered_this_turn);
+            m.add_volatile_at(&id, first);
             // Showdown's onStart: Taunt is a turn longer on a Pokémon that
             // has already acted (and was on the field when the turn
             // began), Encore on one that has acted, and a move's Disable a
@@ -2047,6 +2071,10 @@ impl Tracker {
         let m = &self.sides[s].mons[k];
         if m.fainted {
             return (false, false);
+        }
+        // Both Commander volatiles trap even through Ghost and Shed Shell.
+        if m.has_volatile("commanding") || m.has_volatile("commanded") {
+            return (true, false);
         }
         let shell = self.dex.item_id("Shed Shell");
         let shed = match m.item {
@@ -2296,6 +2324,21 @@ impl Tracker {
             if let Some(m) = self.mon_mut(&who) {
                 m.remove_volatile("twoturnmove");
                 m.remove_volatile("magnetrise");
+            }
+        }
+        // Commander.onUpdate names both partners. The following boost
+        // lines already account for commanded.onStart.
+        if l.kind == "-activate" && effect == "ability: Commander" {
+            if let Some(ally) = l.tag("of") {
+                for (target, vol, source) in [
+                    (who.as_str(), "commanding", ally),
+                    (ally, "commanded", who.as_str()),
+                ] {
+                    if let Some(m) = self.mon_mut(target) {
+                        m.add_volatile(vol);
+                    }
+                    self.record_trap_source(target, vol, source);
+                }
             }
         }
         // Mean Look, Block, Spirit Shackle, Jaw Lock and No Retreat:

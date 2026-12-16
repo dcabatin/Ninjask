@@ -581,6 +581,15 @@ impl<'a> Builder<'a> {
                 mon.ability_state.fallen = Some(n);
             }
         }
+        // Slow Start's -end removes the marker on expiry or ability loss.
+        if let Some(first) = m.volatile_since("slowstart") {
+            mon.active_turns = u16::from(!m.entered_this_turn);
+            mon.ability_state.counter = Some(if m.entered_this_turn {
+                5
+            } else {
+                self.left(first, 5, 5) as i8
+            });
+        }
         if !m.volatiles.is_empty() || m.locked.is_some() || m.ally_switch.is_some() {
             let vols = self.volatiles_json(s, m, &mon);
             let stamp = mon.vol.added;
@@ -648,6 +657,8 @@ impl<'a> Builder<'a> {
                     Some(src) => json!({"linkedStatus": "trapper", "linked": [src]}),
                     None => json!({"linkedStatus": "trapper", "linked": []}),
                 },
+                "commanding" => json!({}),
+                "commanded" => json!({"source": source(id)}),
                 "octolock" => json!({"source": source(id).or(foe_active.clone())}),
                 "attract" => json!({"source": foe_active}),
                 "leechseed" => json!({"sourceSlot": format!("p{}a", 2 - s)}),
