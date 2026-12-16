@@ -497,7 +497,9 @@ impl Battle {
     fn spread_target_count(&self, r: MonRef, target: Target) -> usize {
         self.all_active()
             .into_iter()
-            .filter(|&x| x != r && self.mon(x).hp > 0)
+            // Champions' getMoveTargets leaves a commanding Tatsugiri out
+            // before applying the spread reduction.
+            .filter(|&x| x != r && self.mon(x).hp > 0 && !self.commanding(x))
             .filter(|&x| target == Target::AllAdjacent || x.0 != r.0)
             .count()
     }

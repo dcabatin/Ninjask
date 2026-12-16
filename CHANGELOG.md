@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Damage calculations no longer count a Tatsugiri inside Dondozo as a
+  second target for the spread damage reduction.
+
 ## 0.5.0 (2026-12-08)
 
 Pokémon Champions has moved to Regulation M-D, and Ninjask moves with it:

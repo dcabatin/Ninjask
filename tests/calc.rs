@@ -26,6 +26,27 @@ fn setup() -> Option<(Arc<Dex>, Vec<Vec<ninjask::dex::team::MonSet>>)> {
 }
 
 #[test]
+fn electroweb_counts_only_dondozo_during_commander() {
+    let Some((dex, teams)) = setup() else { return };
+    let web = dex.move_id("electroweb").unwrap();
+    // Regieleki and Heatran face Dondozo beside Heatran or Tatsugiri.
+    for (order, spread) in [(vec![2, 1, 0, 3], true), (vec![0, 1, 2, 3], false)] {
+        let mut b = Battle::from_sets(dex.clone(), [&teams[4]; 2], ["a", "b"], 1);
+        b.choose_team(0, order);
+        b.choose_team(1, vec![3, 2, 0, 1]);
+        let calc = b.calc((1, 0), web, (0, 1));
+        assert_eq!(calc.spread, spread);
+        if !spread {
+            let hp = b.mon((0, 1)).hp;
+            b.choose(0, "pass, move 1 1").unwrap();
+            b.choose(1, "move 1, move 4").unwrap();
+            let damage = u32::from(hp - b.mon((0, 1)).hp);
+            assert!(calc.hits[0].normal.contains(&damage));
+        }
+    }
+}
+
+#[test]
 fn damage_matches_played_hits() {
     let Some((dex, teams)) = setup() else { return };
     let samples = sample_games(&dex, &teams, 400, 11);
